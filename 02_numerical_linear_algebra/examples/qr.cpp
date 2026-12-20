@@ -105,10 +105,9 @@ int main(int argc, char** argv) {
 
     if (argc > 1) {
         using namespace figures;
-        Plot plot(argc, argv, 395);
+        Plot plot(argc, argv, 596);
         panel(plot, 38, "(a)   Before reflections", augment(A,b), factors, states, "b");
         panel(plot, 414, "(b)   Final triangular system", reflected, transformed, states, "d, e");
-        plot.line(440,283,730,283);
         plot.finish();
     }
 }

@@ -1,21 +1,20 @@
-#include "figure.hpp"
+#include "plot.hpp"
 #include "eliminate.hpp"
+const char* labels[] = {"p₁","p₂","p₃","ℓ₁","ℓ₂"};
 struct Clique { Nodes frontal, separator; int parent; };
 std::string names(const Nodes& s) {
     std::string result;
-    for(int i:s) result+=std::to_string(i)+" ";
+    for(int i:s) result+=std::string(labels[i])+" ";
     return result;
 }
 int main(int argc,char** argv) {
-    Problem p;
-    // Collapse scalar coordinates into variable blocks for the graph.
+    // Focus on the first two odometry links and three selected observations.
     MatrixXd H=MatrixXd::Identity(5,5);
-    const int offsets[] = {0,3,6,9,11,13};
-    const MatrixXd Lambda = p.H();
-    for (int i=0;i<5;++i) for (int j=0;j<i;++j) {
-        const auto block = Lambda.block(offsets[i], offsets[j],
-            offsets[i+1]-offsets[i], offsets[j+1]-offsets[j]);
-        if (block.norm()>0) H(i,j)=H(j,i)=1;
+    H(0,1)=H(1,0)=H(1,2)=H(2,1)=1;
+    for (int k : {0,1,3}) {
+        const auto& obs=slam::bearings[k];
+        int i=obs.pose-1, j=3+obs.landmark-1;
+        H(i,j)=H(j,i)=1;
     }
     check(eliminate(H,true).fill.empty(),"original perfect order");
     H(0,4)=H(4,0)=1; // Additional bearing from p1 to landmark 2.
@@ -25,18 +24,19 @@ int main(int argc,char** argv) {
     std::cout<<"\n";
     for(auto [i,j]:t.fill) std::cout<<"Fill "<<i<<" "<<j<<"\n";
     check(t.fill.size()==1,"four-cycle triangulation");
-    Figure f(argc,argv,700,315);
-    double x[]={50,200,200,125,50}, y[]={125,125,250,54,250};
-    f.label(14,22,"Extra bearing and fill (orange)");
+    Plot f(argc,argv,300);
+    double x[]={90,290,290,190,90}, y[]={146,146,253,75,253};
+    f.text(190,29,"(a)   Graph after elimination","middle",ink,18);
     for(int i=0;i<5;i++) for(int j=0;j<i;j++)
-        if(H(i,j)!=0) f.line(x[i],y[i],x[j],y[j]);
+        if(H(i,j)!=0) f.line(x[i],y[i],x[j],y[j],blue,2);
     for(auto [i,j]:t.fill) {
-        f.line(x[i],y[i],x[j],y[j],"#e57829");
+        f.line(x[i],y[i],x[j],y[j],orange,2,"6 4");
         H(i,j)=H(j,i)=1;
     }
     for(int i=0;i<5;i++) {
-        f.out<<"<circle cx='"<<x[i]<<"' cy='"<<y[i]<<"' r='11' fill='#dfe7ef'/>";
-        f.label(x[i]-4,y[i]+5,std::to_string(i));
+        f.dot(x[i],y[i],18,blue);
+        f.dot(x[i],y[i],16,"#0C101B");
+        f.text(x[i],y[i]+5,labels[i],"middle",ink,17);
     }
     // Reverse elimination. Merge when the separator equals a whole parent clique.
     std::vector<Clique> tree;
@@ -63,19 +63,20 @@ int main(int argc,char** argv) {
         tree.push_back({{v},s,parent});
     }
     check(tree.size()==3,"maximal cliques");
-    f.label(370,22,"Bayes tree     frontal | separator");
-    for(int i=0;i<int(tree.size());i++) {
-        auto [front,s,parent]=tree[i];
-        int row=60+i*54;
-        if(parent>=0) {
-            int left=350-8*i;
-            f.line(left,row,385,row);
-            f.line(left,row,left,60+54*parent);
-            f.line(left,60+54*parent,385,60+54*parent);
-        }
-        std::string text=names(front)+" | "+names(s);
-        f.label(395,row+5,text);
-        std::cout<<i<<" : "<<text<<" parent "<<parent<<'\n';
+    f.text(565,29,"(b)   Bayes tree","middle",ink,18);
+    // This graph has a root and two leaf cliques.
+    const int cx[] = {565,475,655}, cy[] = {88,214,214};
+    for (int i=1;i<3;++i) {
+        check(tree[i].parent==0,"leaf separator");
+        f.line(cx[0],cy[0]+28,cx[i],cy[i]-28,blue,2);
+    }
+    for (int i=0;i<3;++i) {
+        const auto& clique=tree[i];
+        const auto front=names(clique.frontal), sep=names(clique.separator);
+        f.out<<"<rect x='"<<cx[i]-76<<"' y='"<<cy[i]-28
+             <<"' width='152' height='56' fill='#19283B'/>";
+        f.text(cx[i],cy[i]+5,front+(sep.empty() ? "" : " | "+sep),"middle",ink,18);
+        std::cout<<front<<" | "<<sep<<" parent "<<clique.parent<<'\n';
     }
     f.finish();
 }

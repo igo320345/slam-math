@@ -11,7 +11,7 @@ int main(int argc, char** argv) {
     check(qr.info()==Eigen::Success && qr.solve(data.b).isApprox(data.solve()), "sparse QR");
 
     const MatrixXd structure = pattern(data.H(), states, states);
-    Plot plot(argc,argv,300);
+    Plot plot(argc, argv, 374);
     for (bool greedy : {false,true}) {
         const Trace trace = eliminate(structure,greedy);
         const BlockOrder order(states,trace.order);

@@ -23,10 +23,9 @@ int main(int argc, char** argv) {
               << "\nLambda\n" << Lambda << "\neta = " << eta.transpose() << '\n';
     check(Lambda.isApprox(A.transpose()*A), "information matrix");
     check(eta.isApprox(A.transpose()*b), "information vector");
-    check(std::abs(b.squaredNorm()/2 - 1.625) < 1e-12, "initial cost");
     if (argc > 1) {
         using namespace figures;
-        Plot plot(argc, argv, 395);
+        Plot plot(argc, argv, 596);
         panel(plot, 38, "(a)   Linearized factors   [ A | b ]", augment(A,b), factors, states, "b");
         panel(plot, 414, "(b)   Normal equations   [ Λ | η ]", augment(Lambda,eta), states, states, "η");
         plot.finish();

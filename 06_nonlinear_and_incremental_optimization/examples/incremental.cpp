@@ -1,20 +1,21 @@
 #include "block_order.hpp"
 #include "eliminate.hpp"
 int main(int argc,char** argv) {
+    constexpr int np = slam::poses, n = slam::variables, m = slam::rows;
     Problem p;
-    MatrixXd A(20,13);
-    A.topRows(19)=p.A;
-    A.row(19).setZero();
-    A(19,0)=-1; A(19,6)=1;
-    VectorXd b(20);
+    MatrixXd A(m+1,n);
+    A.topRows(m)=p.A;
+    A.row(m).setZero();
+    A(m,0)=-1; A(m,np-3)=1;
+    VectorXd b(m+1);
     b<<p.b,0.2;
-    MatrixXd R=MatrixXd::Zero(13,14);
+    MatrixXd R=MatrixXd::Zero(n,n+1);
     MatrixXd before;
-    for(int i=0;i<20;i++) {
-        Eigen::RowVectorXd row(14);
+    for(int i=0;i<m+1;i++) {
+        Eigen::RowVectorXd row(n+1);
         row<<A.row(i),b(i);
         int rotations=0;
-        for(int k=0;k<13;k++) {
+        for(int k=0;k<n;k++) {
             double a=R(k,k), d=row(k);
             if(d==0) continue;
             double norm=std::hypot(a,d);
@@ -24,11 +25,11 @@ int main(int argc,char** argv) {
             rotations++;
         }
         std::cout<<"row "<<i<<" rotations "<<rotations<<'\n';
-        if(i<18) continue;
-        VectorXd x=R.leftCols(13).triangularView<Eigen::Upper>().solve(R.col(13));
+        if(i<m-1) continue;
+        VectorXd x=R.leftCols(n).triangularView<Eigen::Upper>().solve(R.col(n));
         check(x.isApprox(A.topRows(i+1).householderQr().solve(b.head(i+1))),"batch QR");
         std::cout<<"correction "<<x.transpose()<<'\n';
-        if (i==18) before = R.leftCols(13);
+        if (i==m-1) before = R.leftCols(n);
     }
     using namespace figures;
     const MatrixXd H = A.transpose()*A;
@@ -40,9 +41,9 @@ int main(int argc,char** argv) {
     std::cout << "Reordered square root\n" << U << '\n';
 
     if (argc > 1) {
-        Plot plot(argc,argv,300);
+        Plot plot(argc, argv, 374);
         panel(plot,38,"(a)   Before loop closure",before,states,states);
-        panel(plot,414,"(b)   After loop closure",R.leftCols(13),states,states,"",before);
+        panel(plot,414,"(b)   After loop closure",R.leftCols(n),states,states,"",before);
         plot.finish();
     }
 }

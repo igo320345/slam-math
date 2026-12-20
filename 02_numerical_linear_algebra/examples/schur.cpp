@@ -2,6 +2,7 @@
 #include "panels.hpp"
 
 int main(int argc, char** argv) {
+    constexpr int np = slam::poses, n = slam::variables, nl = slam::landmarks, m = slam::rows;
     const Problem data;
     const VectorXd q0 = initial_state();
     const auto [A,b] = linearize(q0);
@@ -9,11 +10,11 @@ int main(int argc, char** argv) {
     const VectorXd eta = A.transpose() * b;
 
     // §2.6. Partition the information form in the order (poses, landmarks).
-    const MatrixXd Lambda_pp = Lambda.topLeftCorner(9,9);
-    const MatrixXd Lambda_pl = Lambda.topRightCorner(9,4);
-    const MatrixXd Lambda_ll = Lambda.bottomRightCorner(4,4);
-    const VectorXd eta_p = eta.head(9);
-    const VectorXd eta_l = eta.tail(4);
+    const MatrixXd Lambda_pp = Lambda.topLeftCorner(np,np);
+    const MatrixXd Lambda_pl = Lambda.topRightCorner(np,nl);
+    const MatrixXd Lambda_ll = Lambda.bottomRightCorner(nl,nl);
+    const VectorXd eta_p = eta.head(np);
+    const VectorXd eta_l = eta.tail(nl);
 
     // Complete the square in l. The conditional mean is h - K delta_p.
     const auto landmark_factor = Lambda_ll.llt();
@@ -29,23 +30,23 @@ int main(int argc, char** argv) {
               << "\ndelta_p = " << delta_p.transpose() << "\ndelta_l = " << delta_l.transpose() << '\n';
 
     // QR gives the same marginal if we eliminate the landmark columns first.
-    MatrixXd landmark_first(19,13);
-    landmark_first << A.rightCols(4), A.leftCols(9);
+    MatrixXd landmark_first(m,n);
+    landmark_first << A.rightCols(nl), A.leftCols(np);
     const auto qr = landmark_first.householderQr();
-    const MatrixXd R = qr.matrixQR().topRows(13).triangularView<Eigen::Upper>();
+    const MatrixXd R = qr.matrixQR().topRows(n).triangularView<Eigen::Upper>();
     const VectorXd d = qr.householderQ().adjoint() * b;
-    const MatrixXd R_p = R.bottomRightCorner(9,9);
+    const MatrixXd R_p = R.bottomRightCorner(np,np);
     check((R_p.transpose() * R_p).isApprox(S), "marginal precision from QR");
-    check((R_p.transpose() * d.segment(4,9)).isApprox(g), "marginal vector from QR");
+    check((R_p.transpose() * d.segment(nl,np)).isApprox(g), "marginal vector from QR");
 
     const VectorXd full = data.solve();
-    check(delta_p.isApprox(full.head(9)) && delta_l.isApprox(full.tail(4)), "conditional recovery");
+    check(delta_p.isApprox(full.head(np)) && delta_l.isApprox(full.tail(nl)), "conditional recovery");
     const MatrixXd Sigma = Lambda.inverse();
-    check(S.inverse().isApprox(Sigma.topLeftCorner(9,9)), "pose marginal covariance");
+    check(S.inverse().isApprox(Sigma.topLeftCorner(np,np)), "pose marginal covariance");
 
     if (argc > 1) {
         using namespace figures;
-        Plot plot(argc, argv, 225);
+        Plot plot(argc, argv, 374);
         panel(plot, 38, "(a)   Pose block before elimination", augment(Lambda_pp,eta_p), poses, poses, "ηp");
         panel(plot, 414, "(b)   Marginal pose information", augment(S,g), poses, poses, "g", augment(Lambda_pp,eta_p));
         plot.finish();

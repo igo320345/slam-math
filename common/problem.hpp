@@ -14,28 +14,43 @@ inline void check(bool ok, const char* message) {
     if (!ok) throw std::runtime_error(message);
 }
 
-// SLAM Handbook, Chapter 1, Figs. 1.1–1.3. Numerical values are illustrative.
+// Extended graph based on SLAM Handbook, Chapter 1, Figs. 1.1–1.3. Numerical values are illustrative.
 // The planar pose chart is (px, py, theta). Bearings are in the world frame.
 namespace slam {
-constexpr int poses = 9, variables = 13, rows = 19;
+constexpr int pose_count = 11, landmark_count = 5;
+constexpr int poses = 3*pose_count, landmarks = 2*landmark_count;
+constexpr int variables = poses + landmarks;
+constexpr int bearing_count = 3*landmark_count;
+constexpr int rows = variables + 3 + bearing_count;
 inline const double pi = std::acos(-1.0);
 inline double wrap(double angle) { return std::remainder(angle, 2*pi); }
 
+inline const Vector3d pose_prior(0,0,0), z1(1,0,0);
+inline const Vector3d pose_sigma(1,1,0.2), odometry_sigma(0.5,0.5,0.1);
+inline const std::vector<Vector3d> odometry(pose_count-1, Vector3d(2,0,0));
+inline const Vector2d landmark_prior[landmark_count] = {
+    {2,2.5}, {6,-3}, {10,3}, {14,-2.5}, {18,2.5}
+};
+constexpr double landmark_sigma = 1.0, bearing_sigma = 0.1;
+
 inline VectorXd initial_state() {
     VectorXd x(variables);
-    x << 0,0,0,  2,0,0,  4,0,0,  1,1,  5,1;
+    x.head<3>() = pose_prior;
+    for (int t = 1; t < pose_count; ++t)
+        x.segment<3>(3*t) = x.segment<3>(3*(t-1)) + odometry[t-1];
+    for (int j = 0; j < landmark_count; ++j)
+        x.segment<2>(poses+2*j) = landmark_prior[j];
     return x;
 }
 
-inline const Vector3d pose_prior(0,0,0), z1(1,0,0);
-inline const Vector3d pose_sigma(1,1,0.2), odometry_sigma(0.5,0.5,0.1);
-inline const Vector3d odometry[] = {{2,0,0}, {2,0,0}};
-inline const Vector2d landmark_prior[] = {{1,1}, {5,1}};
-constexpr double landmark_sigma = 1.0, bearing_sigma = 0.1;
-
+// Each triple contains world-frame angles measured from successive poses.
 struct Bearing { int pose, landmark; double z; };
-inline const Bearing bearings[] = {
-    {1,1,pi/4 + 0.10}, {2,1,3*pi/4 - 0.10}, {3,2,pi/4 + 0.05}
+inline const Bearing bearings[bearing_count] = {
+    {1,1,0.96}, {2,1,1.52}, {3,1,2.29},
+    {3,2,-1.03}, {4,2,-1.49}, {5,2,-2.12},
+    {5,3,1.04}, {6,3,1.53}, {7,3,2.21},
+    {7,4,-0.94}, {8,4,-1.51}, {9,4,-2.29},
+    {9,5,0.93}, {10,5,1.49}, {11,5,2.20}
 };
 
 inline double bearing(const Vector2d& displacement) {
@@ -58,13 +73,13 @@ inline LinearSystem linearize(const VectorXd& x) {
 
     // Prior on p1 and the independent absolute pose measurement z1.
     for (int j = 0; j < 3; ++j) {
-        A(j,j) = A(13+j,j) = 1 / pose_sigma(j);
+        A(j,j) = A(variables+j,j) = 1 / pose_sigma(j);
         b(j) = (pose_prior(j) - x(j)) / pose_sigma(j);
-        b(13+j) = (z1(j) - x(j)) / pose_sigma(j);
+        b(variables+j) = (z1(j) - x(j)) / pose_sigma(j);
     }
 
     // Eq. (1.16): measured odometry o_t has prediction p_(t+1) - p_t.
-    for (int t = 0; t < 2; ++t) {
+    for (int t = 0; t < pose_count-1; ++t) {
         for (int j = 0; j < 3; ++j) {
             const int col = 3*t+j, row = 3+col;
             const double prediction = x(col+3) - x(col);
@@ -74,17 +89,17 @@ inline LinearSystem linearize(const VectorXd& x) {
         }
     }
 
-    // Two independent landmark priors. The second landmark has only one ray.
-    for (int k = 0; k < 2; ++k) {
+    // Independent landmark priors.
+    for (int k = 0; k < landmark_count; ++k) {
         const int col = poses + 2*k;
         A.block<2,2>(col,col) = Eigen::Matrix2d::Identity() / landmark_sigma;
         b.segment<2>(col) = (landmark_prior[k] - x.segment<2>(col)) / landmark_sigma;
     }
 
     // Eq. (1.13): the heading column stays zero for a world-frame bearing.
-    for (int k = 0; k < 3; ++k) {
+    for (int k = 0; k < bearing_count; ++k) {
         const auto [t,j,z] = bearings[k];
-        const int p = 3*(t-1), l = poses + 2*(j-1), row = 16+k;
+        const int p = 3*(t-1), l = poses + 2*(j-1), row = variables+3+k;
         const Vector2d displacement = x.segment<2>(l) - x.segment<2>(p);
         const Vector2d gradient = bearing_gradient(displacement);
         A.block<1,2>(row,p) = -gradient.transpose() / bearing_sigma;

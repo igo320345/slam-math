@@ -2,30 +2,30 @@
 
 [Source](examples/factors.cpp) · Run `./build/factors`
 
-![Nine factors over the five variables of the handbook example](figures/factors.svg)
+![Factor graph for the extended trajectory](figures/factors.png)
 
-Each orange square represents a factor. Blue circles represent variables. Read the graph using *SLAM Handbook* §1.1. The three prior factors constrain $p_1,\ell_1,\ell_2$. The remaining factors encode measured odometry $o_1,o_2$, the absolute observation $z_1$ and the three bearings $z_2,z_3,z_4$.
+Circles represent variables and squares represent factors. Blue squares encode odometry, orange squares encode bearings, and white squares mark priors and the absolute observation $`z_1`$. Each square corresponds to one block row of $`A`$ in Chapter 2. For example, $`z_2`$ connects $`p_1`$ to $`\ell_1`$.
 
 A **factor graph** keeps each function visible. Connecting variables that share a factor gives an undirected **Markov random field**. A **Bayes net** expresses the joint density as a product of normalized conditional densities.
 
-## Eliminate the two landmarks
+## Eliminate the landmarks
 
 The world-frame bearing factors are nonlinear. Work with the Gaussian over corrections from Chapter 2. Group the corrections into pose and landmark blocks.
 
-$$
+```math
 \Lambda=\begin{bmatrix}C&B\\B^\top&D\end{bmatrix},\qquad
 \eta=\begin{bmatrix}g\\d\end{bmatrix}.
-$$
+```
 
-With $K=D^{-1}B^\top$ and $h=D^{-1}d$, completing the square gives
+With $`K=D^{-1}B^\top`$ and $`h=D^{-1}d`$, completing the square gives
 
-$$
+```math
 p(\delta p,\delta\ell)=p(\delta\ell\mid\delta p)p(\delta p),\qquad
 p(\delta\ell\mid\delta p)=\mathcal N(h-K\delta p,D^{-1}).
-$$
+```
 
-The block $D$ contains two independent landmark blocks conditional on the poses. Integrating out the first landmark leaves a factor on $p_1,p_2$. Integrating out the second leaves a unary factor on $p_3$. Its prior constrains distance along the otherwise unobservable ray.
+Given the poses, the landmarks are independent. Hence $`D`$ is block diagonal. Integrating out $`\ell_1`$ leaves a factor on $`p_1,p_2,p_3`$. The next landmark leaves a factor on $`p_3,p_4,p_5`$. These factors overlap at $`p_3`$.
 
-The marginal pose precision is $S=C-BK$ and the information vector is $g-Bh$. Solve for the pose correction, then evaluate the conditional landmark mean. The executable verifies that the result matches full QR and that $S^{-1}$ equals the pose block of $\Lambda^{-1}$.
+The marginal pose precision is $`S=C-BK`$ and the information vector is $`g-Bh`$. Solve for the pose correction, then evaluate the conditional landmark mean. The executable verifies that the result matches full QR and that $`S^{-1}`$ equals the pose block of $`\Lambda^{-1}`$.
 
 **Reading.** Koller and Friedman, *Probabilistic Graphical Models*, Parts I–II. Dellaert and Kaess, *Factor Graphs for Robot Perception*, Chapters 2–3. Continue to [cliques and trees](../05_graph_theory/).

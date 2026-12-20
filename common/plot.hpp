@@ -4,10 +4,10 @@
 #include <iomanip>
 #include <string>
 
-constexpr auto blue = "#295d9e";
-constexpr auto orange = "#be521d";
-constexpr auto teal = "#00796d";
-constexpr auto ink = "#243044";
+constexpr auto blue = "#58C4DD";
+constexpr auto orange = "#FFAB62";
+constexpr auto teal = "#83E7BA";
+constexpr auto ink = "#F3F5FC";
 
 // Coordinates are in SVG points. Each curve is one continuous path.
 struct Plot {
@@ -18,8 +18,8 @@ struct Plot {
         out.open(argv[1]);
         out << std::fixed << std::setprecision(2)
             << "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 " << height
-            << "' font-family='Times New Roman,Times,serif' font-size='15'>"
-            << "<rect width='760' height='" << height << "' fill='white'/>";
+            << "' font-size='15'>"
+            << "<rect width='760' height='" << height << "' fill='#0C101B'/>";
     }
     void text(double x,double y,std::string s,std::string anchor="middle",
               std::string color=ink,int size=15) {

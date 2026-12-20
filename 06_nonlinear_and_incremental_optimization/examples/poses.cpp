@@ -1,4 +1,4 @@
-#include "figure.hpp"
+#include "plot.hpp"
 #include <array>
 using Pose=Eigen::Vector3d;
 using Path=std::array<Pose,5>;
@@ -96,14 +96,17 @@ int main(int argc,char** argv) {
     Path selective=optimize(initial,0,0.01);
     check(cost(gn)<cost(initial) && std::abs(cost(gn)-cost(lm))<1e-8,"GN vs LM");
     check(cost(selective)<cost(initial),"selective update");
-    Figure f(argc,argv,400,320);
-    f.label(16,23,"Orange: odometry      Blue: optimized");
-    auto draw=[&](Path x,std::string color) {
-        for(int i=1;i<5;i++)
-            f.line(70+200*x[i-1].x(),260-200*x[i-1].y(),
-                   70+200*x[i].x(),260-200*x[i].y(),color);
+    Plot f(argc,argv,346);
+    auto draw=[&](const Path& path,int x,const char* title,const char* color) {
+        f.text(x+110,29,title,"middle",color,19);
+        auto px=[&](int i){return x+190*path[i].x();};
+        auto py=[&](int i){return 290-190*path[i].y();};
+        for(int i=1;i<5;i++) f.line(px(i-1),py(i-1),px(i),py(i),color,2.4);
+        f.line(px(4),py(4),px(0),py(0),teal,2,"3 3");
+        for(int i=0;i<5;i++) f.dot(px(i),py(i),4,color);
+        f.dot(px(0),py(0),3,teal);
     };
-    draw(initial,"#e57829");
-    draw(lm,"#22669b");
+    draw(initial,78,"(a)   Odometry",orange);
+    draw(lm,458,"(b)   Optimized trajectory",blue);
     f.finish();
 }

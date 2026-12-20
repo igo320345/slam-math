@@ -7,13 +7,34 @@ struct Block {
     int size;
 };
 using Blocks = std::vector<Block>;
-inline const Blocks states = {{"p₁",3},{"p₂",3},{"p₃",3},{"ℓ₁",2},{"ℓ₂",2}};
-inline const Blocks poses(states.begin(), states.begin()+3);
-inline const Blocks factors = {
-    {"prior p₁",3},{"o₁",3},{"o₂",3},{"prior ℓ₁",2},{"prior ℓ₂",2},
-    {"z₁",3},{"z₂",1},{"z₃",1},{"z₄",1}
-};
-inline const Blocks transformed = {{"p₁",3},{"p₂",3},{"p₃",3},{"ℓ₁",2},{"ℓ₂",2},{"tail",6}};
+inline std::string indexed(std::string name, int index) {
+    static const char* digits[] = {"₀","₁","₂","₃","₄","₅","₆","₇","₈","₉"};
+    for (char digit : std::to_string(index)) name += digits[digit-'0'];
+    return name;
+}
+inline const Blocks poses = [] {
+    Blocks result;
+    for (int t=1; t<=slam::pose_count; ++t) result.push_back({indexed("p",t),3});
+    return result;
+}();
+inline const Blocks states = [] {
+    Blocks result = poses;
+    for (int j=1; j<=slam::landmark_count; ++j) result.push_back({indexed("ℓ",j),2});
+    return result;
+}();
+inline const Blocks factors = [] {
+    Blocks result = {{"πₚ",3}};
+    for (int t=1; t<slam::pose_count; ++t) result.push_back({indexed("o",t),3});
+    for (int j=1; j<=slam::landmark_count; ++j) result.push_back({indexed("πℓ",j),2});
+    result.push_back({"z₁",3});
+    for (int k=0; k<slam::bearing_count; ++k) result.push_back({indexed("z",k+2),1});
+    return result;
+}();
+inline const Blocks transformed = [] {
+    Blocks result = states;
+    result.push_back({"tail",slam::rows-slam::variables});
+    return result;
+}();
 
 inline MatrixXd augment(const MatrixXd& M, const VectorXd& rhs) {
     MatrixXd result(M.rows(), M.cols()+1);
@@ -53,24 +74,35 @@ inline void panel(Plot& plot, int left, std::string title, const MatrixXd& matri
     MatrixXd changed;
     if (highlight) changed = pattern(matrix-compare,rows,cols);
 
-    const int top = 70;
-    const int width = cols.size() < 5 ? 63 : 49;
-    const int height = rows.size() > 6 ? 34 : 43;
-    const int origin = left + (336-width*int(cols.size()))/2 + 5;
-    plot.text(left+157,26,title,"middle",ink,18);
-    for (int j = 0; j < cols.size(); ++j) {
-        const int x = origin + j*width;
+    const int w = 19, h = rows.size()>20 ? 16 : 17;
+    const int x = left+174-w*int(cols.size())/2;
+    const int y = 62;
+    const int right = x+w*cols.size(), bottom = y+h*rows.size();
+    plot.text(left+166,23,title,"middle",ink,18);
+    for (int i=0; i<=rows.size(); ++i) {
+        const int v = y+h*i;
+        plot.line(x,v,right,v,"#394459",0.6);
+        if (i<rows.size()) plot.text(x-8,v+h/2+4,rows[i].label,"end",ink,14);
+    }
+    for (int j=0; j<=cols.size(); ++j) {
+        const int u = x+w*j;
+        plot.line(u,y,u,bottom,"#394459",0.6);
+        if (j==cols.size()) break;
         const bool vector = !rhs.empty() && j+1==cols.size();
-        plot.text(x+width/2,58,cols[j].label,"middle",ink,17);
-        if (vector) plot.line(x-2,top,x-2,top+height*rows.size()-4,ink);
-        for (int i = 0; i < rows.size(); ++i) {
-            const int y = top + i*height;
-            if (j==0) plot.text(origin-10,y+height/2+3,rows[i].label,"end",ink,16);
-            const auto color = !support(i,j) ? "#edf1f6" :
-                highlight && changed(i,j) ? orange : vector ? teal : blue;
-            plot.out << "<rect x='" << x << "' y='" << y << "' width='" << width-4
-                     << "' height='" << height-4 << "' rx='2' fill='" << color << "'/>\n";
+        plot.text(u+w/2.0,y-8,cols[j].label,"middle",ink,13);
+        if (vector) plot.line(u,y,u,bottom,ink,1.2);
+        for (int i=0; i<rows.size(); ++i) {
+            if (!support(i,j)) continue;
+            const auto color = highlight && changed(i,j) ? "#FFAB62" :
+                               vector ? teal : "#58C4DD";
+            plot.out << "<rect x='" << u+1 << "' y='" << y+h*i+1
+                     << "' width='" << w-2 << "' height='" << h-2 << "' fill='" << color << "'/>";
         }
+    }
+    for (int side : {-1,1}) {
+        int edge = side<0 ? x-2 : right+2;
+        plot.line(edge,y,edge,bottom);
+        for (int v : {y,bottom}) plot.line(edge,v,edge-side*4,v);
     }
 }
 }

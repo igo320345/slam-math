@@ -61,7 +61,7 @@ int main(int argc, char** argv) {
 
     if (argc > 1) {
         using namespace figures;
-        Plot plot(argc, argv, 300);
+        Plot plot(argc, argv, 374);
         panel(plot, 38, "(a)   Information   [ Λ | η ]", augment(Lambda,eta), states, states, "η");
         panel(plot, 414, "(b)   Square-root information   [ R | d ]", augment(R,d), states, states, "d");
         plot.finish();
