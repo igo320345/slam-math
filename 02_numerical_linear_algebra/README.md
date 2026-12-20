@@ -38,7 +38,7 @@ Each prior and the absolute pose sensor have an identity Jacobian on the corresp
 For $`\Delta=(\ell_x-p_x,\ell_y-p_y)^\top`$ and $`\rho^2=\Delta_x^2+\Delta_y^2>0`$,
 
 ```math
-h=\operatorname{atan2}(\Delta_y,\Delta_x),\qquad
+h=\mathrm{atan2}(\Delta_y,\Delta_x),\qquad
 g=\frac{\partial h}{\partial\Delta}
 =\frac1{\rho^2}[-\Delta_y,\Delta_x].
 ```
@@ -162,7 +162,7 @@ No correction changes $`e`$. The first term vanishes when $`R\delta^\star=d`$. T
 At column $`k`$, take the part $`a`$ from the diagonal down. We want an orthogonal transformation that maps $`a`$ to a vector with only its first component nonzero. Reflect across a hyperplane perpendicular to $`v`$.
 
 ```math
-\alpha=-\operatorname{copysign}(\|a\|,a_0),\qquad
+\alpha=-\mathrm{copysign}(\|a\|,a_0),\qquad
 v=\frac{a-\alpha e_1}{\|a-\alpha e_1\|},\qquad
 H=I-2vv^\top.
 ```
@@ -179,7 +179,7 @@ Repeating the reflections gives $`Q^\top=H_n\cdots H_1`$ before sign adjustment.
 
 **Modified Gram–Schmidt** constructs an orthonormal basis one column at a time. Normalize the current column, project each remaining column onto it, and subtract that projection immediately. The projection coefficients and normalization factors form $`R`$. Householder instead produces $`R`$ by reflecting the active rows.
 
-**Givens rotations** eliminate one entry at a time. For $`r=\operatorname{hypot}(a,b)>0`$,
+**Givens rotations** eliminate one entry at a time. For $`r=\mathrm{hypot}(a,b)>0`$,
 
 ```math
 \begin{bmatrix}a/r&b/r\\-b/r&a/r\end{bmatrix}

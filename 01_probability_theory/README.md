@@ -212,7 +212,7 @@ Once $`o_t`$ is observed, this factor couples two unknown poses. Its prediction 
 For $`\Delta=\ell_j-(p_{tx},p_{ty})^\top`$, the handbook's Eq. (1.13) gives
 
 ```math
-h(p_t,\ell_j)=\operatorname{atan2}(\Delta_y,\Delta_x),\qquad
+h(p_t,\ell_j)=\mathrm{atan2}(\Delta_y,\Delta_x),\qquad
 p(z_k\mid p_t,\ell_j)=\mathcal N(z_k;h(p_t,\ell_j),\Sigma_R).
 ```
 
@@ -252,7 +252,7 @@ With fixed covariances the last two terms are constant. The negative log turns t
 &+\|z_1-p_1\|_{\Sigma_1}^2+
 \sum_{t=1}^{T-1}\|o_t-(p_{t+1}-p_t)\|_{\Sigma_S}^2\\
 &+\sum_{(k,t,j)\in\mathcal B}
-\|\operatorname{wrap}(z_k-h(p_t,\ell_j))\|_{\Sigma_R}^2.
+\|\mathrm{wrap}(z_k-h(p_t,\ell_j))\|_{\Sigma_R}^2.
 \end{aligned}
 ```
 

@@ -61,10 +61,10 @@ The example uses equal numerical weights for metres and radians. Real measuremen
 
 ### From the Lie algebra to a pose
 
-A tangent vector $`(\rho,\omega)`$ represents an infinitesimal motion. Right multiplication $`T\leftarrow T\operatorname{Exp}(\rho,\omega)`$ applies a body-frame increment. With $`J_2`$ a positive quarter turn,
+A tangent vector $`(\rho,\omega)`$ represents an infinitesimal motion. Right multiplication $`T\leftarrow T\,\mathrm{Exp}(\rho,\omega)`$ applies a body-frame increment. With $`J_2`$ a positive quarter turn,
 
 ```math
-\operatorname{Exp}(\rho,\omega)=
+\mathrm{Exp}(\rho,\omega)=
 \left(R(\omega),
 \left[\frac{\sin\omega}{\omega}I+
 \frac{1-\cos\omega}{\omega}J_2\right]\rho\right).

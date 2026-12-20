@@ -133,7 +133,7 @@ All numerical data are illustrative. [Chapter 1](01_probability_theory/) introdu
 
 - $`z_1`$ measures the first pose. Each landmark is observed from three consecutive poses. Neighboring groups share a pose.
 
-- Bearings use $`h(p,\ell)=\operatorname{atan2}(\ell_y-p_y,\ell_x-p_x)`$ in world coordinates, following Eq. (1.13).
+- Bearings use $`h(p,\ell)=\mathrm{atan2}(\ell_y-p_y,\ell_x-p_x)`$ in world coordinates, following Eq. (1.13).
 - Measured odometry $`o_t`$ has prediction $`p_{t+1}-p_t`$, following Eq. (1.16).
 
 [Chapter 2](02_numerical_linear_algebra/) linearizes these factors into a Jacobian with one block row per factor and one block column per variable. Chapters 3–6 reuse the resulting system for sparse and incremental experiments. Chapter 6 also has a separate SE(2) demonstration.
