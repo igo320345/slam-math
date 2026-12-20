@@ -8,16 +8,17 @@ Each chapter combines notes and C++ experiments. Topics marked *planned* still n
 
 ### [1 · Probability theory](01_probability_theory/)
 
-- Joint and conditional distributions
-- Conditional independence
-- Multivariate Gaussian
-- Information matrix
-- MAP estimation
-- Gaussian conditioning
-- Gaussian marginalization
-- Gaussian least squares
+- Joint, marginal and conditional probability density functions
+- Joint factorization, marginalization and conditional independence
+- Bayes' rule, prior, likelihood, evidence and posterior
+- Scalar and multivariate Gaussian densities
+- Gaussian inference, conditioning and marginalization via the Schur complement
+- Information matrix, information vector and information-form marginals
+- Landmark SLAM posterior, probabilistic motion and sensor models
+- MAP estimation and nonlinear least squares via the negative log posterior
+- Posterior factors, covariance and information matrices for five poses and two landmarks
 
-Run `./build/probability` from the repository root.
+Run `./build/bayes`, `./build/gaussian`, `./build/probability` and `./build/matrices` from the repository root.
 
 ### [2 · Numerical linear algebra](02_numerical_linear_algebra/)
 
@@ -107,18 +108,18 @@ Each executable prints the computation and runs numerical checks. Pass an option
 
 ## The running experiment
 
-[Problem](common/problem.hpp) uses the column order $x_0,x_1,x_2,x_3,x_4,L_1,L_2$. All positions are in metres along a line. Each independent measurement has standard deviation 1 m.
+[Problem](common/problem.hpp) uses the column order $x_0,x_1,x_2,x_3,x_4,l_1,l_2$. All positions are in metres along a line. Each independent measurement has standard deviation 1 m.
 
 | Reading | Model | Values in row order |
 |---|---|---|
 | Anchor | $x_0$ | 0 |
 | Odometry | $x_{i+1}-x_i$ | 1, 1, 1, 1 |
-| First landmark | $L_1-x_0, L_1-x_1$ | 2, 0.8 |
-| Second landmark | $L_2-x_3, L_2-x_4$ | 2, 1.3 |
+| First landmark | $l_1-x_0, l_1-x_1$ | 2, 0.8 |
+| Second landmark | $l_2-x_3, l_2-x_4$ | 2, 1.3 |
 
 ![Running factor graph](04_probabilistic_graphical_models/figures/factors.svg)
 
-The first two landmark sightings suggest a displacement of 1.2 m. Odometry says 1 m. Subtracting two independent readings doubles the variance, so the landmark displacement gets half the weight. The compromise is $(1+1.2/2)/(1+1/2)=1.06667$ m. Look for that number in the first four executables.
+The first two landmark observations suggest a displacement of 1.2 m. Odometry says 1 m. Subtracting two independent readings doubles the variance, so the landmark displacement gets half the weight. The compromise is $(1+1.2/2)/(1+1/2)=1.06667$ m. Look for that number in the examples in Chapters 2–4.
 
 The full estimate is approximately $(0,1.06667,2.06667,3.06667,3.96667,1.93333,5.16667)$. Remove the anchor and translating every position by the same amount leaves all residuals unchanged. The resulting rank deficiency breaks the positive-definite solves used here.
 

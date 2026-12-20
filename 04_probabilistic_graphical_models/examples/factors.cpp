@@ -29,7 +29,7 @@ int main(int argc,char** argv) {
     }
     for(int k=0;k<7;k++) {
         f.out<<"<circle cx='"<<u[k]<<"' cy='"<<v[k]<<"' r='6' fill='#183352'/>";
-        f.label(u[k]-8,v[k]+(k<5?23:-10),k<5?"x"+std::to_string(k):"L"+std::to_string(k-4));
+        f.label(u[k]-8,v[k]+(k<5?23:-10),k<5?"x"+std::to_string(k):"l"+std::to_string(k-4));
     }
     f.matrix(470,"Pose precision",S);
     f.finish();

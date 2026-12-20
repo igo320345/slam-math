@@ -12,8 +12,8 @@ inline void check(bool ok, const char* message) {
     if (!ok) throw std::runtime_error(message);
 }
 
-// A unary prior has no source. Other rows measure x[to] - x[from].
-struct Measurement { int from, to; double z; };
+// A unary prior has no source. Other rows measure state[to] - state[from].
+struct Measurement { int from, to; double value; };
 struct Problem {
     std::vector<Measurement> factors{
         {-1,0,0}, {0,1,1}, {1,2,1}, {2,3,1}, {3,4,1},
@@ -23,10 +23,10 @@ struct Problem {
     VectorXd b = VectorXd::Zero(9);
     Problem() {
         int i = 0;
-        for (auto [from,to,z] : factors) {
+        for (auto [from,to,value] : factors) {
             if (from >= 0) A(i,from) = -1;
             A(i,to) = 1;
-            b(i++) = z;
+            b(i++) = value;
         }
     }
     MatrixXd H() const { return A.transpose()*A; }
