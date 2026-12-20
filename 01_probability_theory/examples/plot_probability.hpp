@@ -1,26 +1,33 @@
 #pragma once
-#include <sstream>
 #include "plot.hpp"
 
-inline void plot_trajectory(int argc, char** argv, const Problem& data) {
-    Plot plot(argc, argv, 214);
-    const int col[] = {70, 225, 380, 535, 690, 147, 612};
-    const int row[] = {155, 155, 155, 155, 155, 51, 51};
-    const char* names[] = {"x₀", "x₁", "x₂", "x₃", "x₄", "l₁", "l₂"};
-    const char* readings[] = {"", "u₁", "u₂", "u₃", "u₄", "z₀₁", "z₁₁", "z₃₂", "z₄₂"};
-    for (int k = 1; k <= 8; ++k) {
-        const auto [i, j, value] = data.factors[k];
-        const bool observation = j >= 5;
-        const auto color = observation ? orange : blue;
-        plot.line(col[i], row[i], col[j], row[j], color, 2, observation ? "6 4" : "none");
-        std::ostringstream label;
-        label << readings[k] << " = " << value;
-        const int offset = observation ? (col[i] < col[j] ? -47 : 47) : 0;
-        plot.text((col[i]+col[j])/2 + offset, observation ? 104 : 143, label.str(), "middle", color);
+inline void plot_trajectory(int argc, char** argv, const VectorXd& x) {
+    Plot plot(argc, argv, 302);
+    auto px = [&](int i) { return 65 + 122*x(i); };
+    auto py = [&](int i) { return 218 - 122*x(i+1); };
+    for (int t = 0; t < 2; ++t) {
+        const int i = 3*t;
+        plot.line(px(i),py(i),px(i+3),py(i+3),blue,2);
+        plot.text(px(i)+122,242,t ? "o₂" : "o₁","middle",blue,18);
     }
-    for (int i = 0; i < 7; ++i) {
-        plot.dot(col[i], row[i], 6, ink);
-        plot.text(col[i], row[i] + (i < 5 ? 27 : -15), names[i], "middle", ink, 18);
+    const char* labels[] = {"z₂","z₃","z₄"};
+    for (int k = 0; k < 3; ++k) {
+        const auto [t,j,z] = slam::bearings[k];
+        const int i = 3*(t-1), l = 9+2*(j-1);
+        plot.line(px(i),py(i),px(l),py(l),"#97a5b4",1.5,"4 4");
+        plot.line(px(i),py(i),px(i)+190*std::cos(z),py(i)-190*std::sin(z),orange,2.4);
+        plot.text(px(i)+135*std::cos(z)+(k==1 ? 17 : -17),
+                  py(i)-135*std::sin(z)-7,labels[k],"middle",orange,18);
     }
+    const char* names[] = {"p₁","p₂","p₃","ℓ₁","ℓ₂"};
+    const int offsets[] = {0,3,6,9,11};
+    for (int k = 0; k < 5; ++k) {
+        const int i = offsets[k];
+        plot.dot(px(i),py(i),6,ink);
+        plot.text(px(i),py(i)+(k<3 ? 26 : -38),names[k],"middle",ink,18);
+    }
+    plot.dot(65+122*slam::z1.x(),218,5,teal);
+    plot.text(187,203,"z₁","middle",teal,18);
+    plot.text(380,282,"Odometry in blue     ·     Bearing observations in orange     ·     Absolute observation in green");
     plot.finish();
 }

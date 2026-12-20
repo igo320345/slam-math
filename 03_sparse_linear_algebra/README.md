@@ -4,26 +4,23 @@
 
 ## Predict the work before doing arithmetic
 
-The information matrix has seven diagonal entries and eight undirected edges. A symmetric factor needs only one triangle. A lower factor with no new edges would store $7+8=15$ entries.
+Start with $\Lambda=A^\top A$ from Chapter 2. Draw one vertex per pose or landmark and connect two vertices when their off-diagonal block is nonzero. Eliminating variable $k$ updates each surviving block by
 
-Eliminating $k$ changes an entry by $-H_{ik}H_{kj}/H_{kk}$. Two surviving neighbors of $k$ can become connected even when $H_{ij}=0$. This is fill-in. The symbolic algorithm connects those neighbors into a clique, records the column pattern and removes $k$. It never computes a square root.
+$$
+\Lambda_{ij}\leftarrow\Lambda_{ij}-\Lambda_{ik}\Lambda_{kk}^{-1}\Lambda_{kj}.
+$$
 
-![Two permutations and the resulting factors](figures/sparse.svg)
+Even if $\Lambda_{ij}=0$, the update can connect two neighbors of $k$. This is **fill-in**. Symbolic elimination predicts possible fill by connecting the remaining neighbors into a clique before removing $k$.
 
-Orange cells are new entries. The exact minimum-degree heuristic recomputes degrees on the filled graph and breaks ties by original index. It does not guarantee minimum fill in general.
+![Lower triangular factors in natural and minimum-degree orders](figures/sparse.svg)
 
-| Order in original indices | Fill edges | Stored entries in L |
-|---|---:|---:|
-| 0 1 2 3 4 5 6 | 4 | 19 |
-| 0 5 1 2 3 4 6 | 0 | 15 |
-
-After eliminating 0 in natural order, eliminating 1 connects 2 to landmark 5. Try tracing the other three edges before looking at the orange cells.
+Orange marks new blocks in $L$. In trajectory order, eliminating $p_2$ connects $p_3$ to $\ell_1$. Eliminating $p_3$ then connects the landmarks. The right panel chooses a variable with the fewest remaining neighbors at each step. This avoids fill here, though minimum degree cannot guarantee minimum fill in general.
 
 ## Factor and solve
 
-$P$ gathers variables into elimination order. Factor $PHP^\top=LL^\top$, solve $LL^\top y=P\eta$, and scatter back with $q=P^\top y$. Eigen's compressed sparse matrix stores column offsets, row indices and values. The code explicitly selects natural ordering **after** applying $P$ so a second permutation cannot hide the effect.
+$P$ gathers variables into elimination order. Factor $P\Lambda P^\top=LL^\top$, solve $LL^\top y=P\eta$, and scatter back with $\delta=P^\top y$. Eigen's compressed sparse matrix stores column offsets, row indices and values. The code explicitly selects natural ordering **after** applying $P$ so a second permutation cannot hide the effect.
 
-The elimination tree parent is the earliest later neighbor in each column. A column without one is a root, printed as $-1$. Follow parent links to see where a column's update propagates. Structural predictions can overestimate numerical nonzeros when entries cancel.
+The elimination tree parent is the earliest later neighbor in each column. A block column without a later neighbor is a root. Follow parent links to see where a column's update propagates. Structural predictions can overestimate numerical nonzeros when entries cancel.
 
 The second solve uses Eigen SparseQR with COLAMD on the rectangular Jacobian. Compare its estimate with the Cholesky solves. Its internal column ordering is independent of the two permutations shown above.
 

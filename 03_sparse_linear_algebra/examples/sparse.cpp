@@ -1,42 +1,61 @@
-#include "eliminate.hpp"
-#include "figure.hpp"
+#include "block_order.hpp"
 #include <Eigen/Sparse>
-int main(int argc,char** argv) {
-    Problem p;
-    using Sparse=Eigen::SparseMatrix<double>;
+
+int main(int argc, char** argv) {
+    using namespace figures;
+    using Sparse = Eigen::SparseMatrix<double>;
+    Problem data;
     Eigen::SparseQR<Sparse,Eigen::COLAMDOrdering<int>> qr;
-    Sparse A=p.A.sparseView();
+    Sparse A = data.A.sparseView();
     qr.compute(A);
-    check(qr.info()==Eigen::Success && qr.solve(p.b).isApprox(p.solve()),"sparse QR");
-    Figure f(argc,argv,750,220);
-    for(bool greedy:{false,true}) {
-        Trace t=eliminate(p.H(),greedy);
-        MatrixXd P=MatrixXd::Zero(7,7);
-        for(int k=0;k<7;k++) P(k,t.order[k])=1;
-        MatrixXd H=P*p.H()*P.transpose();
-        Sparse S=H.sparseView();
+    check(qr.info()==Eigen::Success && qr.solve(data.b).isApprox(data.solve()), "sparse QR");
+
+    const MatrixXd structure = pattern(data.H(), states, states);
+    Plot plot(argc,argv,300);
+    for (bool greedy : {false,true}) {
+        const Trace trace = eliminate(structure,greedy);
+        const BlockOrder order(states,trace.order);
+        const auto& P = order.P;
+        const MatrixXd Lambda = P * data.H() * P.transpose();
+        const Sparse permuted = Lambda.sparseView();
         Eigen::SimplicialLLT<Sparse,Eigen::Lower,Eigen::NaturalOrdering<int>> solver;
-        solver.analyzePattern(S);
-        solver.factorize(S);
-        check(solver.info()==Eigen::Success,"sparse LLT");
-        Sparse L=solver.matrixL();
-        int predicted=7;
-        std::cout<<"fill edges "<<t.fill.size()<<"\nvertex -> parent\n";
-        for(int k=0;k<7;k++) {
-            predicted+=t.later[k].size();
-            int parent=-1;
-            for(int j=k+1;j<7;j++) if(t.later[k].count(t.order[j])) {
-                if(parent==-1) parent=t.order[j];
-                check(L.coeff(j,k)!=0,"missing edge");
+        solver.analyzePattern(permuted);
+        solver.factorize(permuted);
+        check(solver.info()==Eigen::Success, "sparse LLT");
+        check((P.transpose()*solver.solve(P*data.eta())).isApprox(data.solve()), "permuted solution");
+        const Sparse L = solver.matrixL();
+        const MatrixXd lower(L);
+        const MatrixXd support = pattern(lower,order.labels,order.labels);
+        const MatrixXd original = pattern(Lambda,order.labels,order.labels);
+        std::cout << "Order and block elimination tree (child -> parent)\n";
+        for (int i=0; i<trace.order.size(); ++i) {
+            std::string parent = "root";
+            for (int j=i+1; j<trace.order.size(); ++j) {
+                if (trace.later[i].count(trace.order[j])) {
+                    parent = order.labels[j].label;
+                    break;
+                }
             }
-            std::cout<<t.order[k]<<" -> "<<parent<<'\n';
+            std::cout << order.labels[i].label << " -> " << parent << '\n';
         }
-        check(predicted==L.nonZeros() &&
-              (P.transpose()*solver.solve(P*p.eta())).isApprox(p.solve()),"symbolic vs numeric");
-        std::cout<<"nnz(L) "<<predicted<<'\n';
-        int left=greedy?390:16;
-        f.matrix(left,greedy?"Min-degree H":"Natural H",H);
-        f.matrix(left+180,"L, nnz = "+std::to_string(predicted),MatrixXd(L),H);
+        std::cout << "Symbolic fill blocks: " << trace.fill.size()
+                  << ", stored scalar entries: " << L.nonZeros() << '\n';
+        // Suppress new blocks in the reference so the panel highlights only fill.
+        MatrixXd reference = lower;
+        int r=0;
+        for (int i=0; i<order.labels.size(); ++i) {
+            int c=0;
+            for (int j=0; j<i; ++j) {
+                if (!original(i,j)) {
+                    reference.block(r,c,order.labels[i].size,order.labels[j].size).setZero();
+                    if (support(i,j)) check(trace.later[j].count(trace.order[i]), "unexpected fill");
+                }
+                c += order.labels[j].size;
+            }
+            r += order.labels[i].size;
+        }
+        if (argc>1) panel(plot,greedy?414:38,greedy?"(b)   Minimum degree":"(a)   Natural order",
+                          lower,order.labels,order.labels,"",reference);
     }
-    f.finish();
+    plot.finish();
 }

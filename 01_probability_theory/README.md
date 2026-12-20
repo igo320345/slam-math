@@ -1,12 +1,12 @@
 # 1 · Probability theory
 
-A robot moves along a line through five poses and observes two stationary landmarks. Its first odometry measurement says it moved **1 m**. The first landmark was **2 m** ahead and is now **0.8 m** ahead. How far did the robot move, and how uncertain is that displacement?
+A robot visits three poses $p_1,p_2,p_3$. It has an absolute pose measurement $z_1$, observes landmark $\ell_1$ from the first two poses and sees $\ell_2$ only from the third. How much does each observation tell us?
 
-![Five poses, four odometry measurements and four observations of two landmarks](figures/probability.svg)
+![Three poses, world-frame bearings, odometry and the absolute pose measurement](figures/probability.svg)
 
-**Figure 1.** Blue edges show odometry and dashed orange edges show landmark observations. Labels give signed displacements in metres. We start with the left triangle and return to the whole trajectory in §1.7.
+**Figure 1.** The orange rays are measured bearings $z_2,z_3,z_4$. The dashed lines point to the initial landmark estimates. Blue segments represent measured odometry $o_1,o_2$. The green dot is the measured position in $z_1$. Ray lengths are for display only.
 
-The notation follows Barfoot, *State Estimation for Robotics*, second edition, §§2.1–2.2.5. We use $x,y$ for the two blocks of a joint PDF. In the SLAM model, $x$ is the trajectory, $l$ the landmarks, $z$ the observations and $u$ the controls.
+We follow the *SLAM Handbook*, Chapter 1, Figures 1.1–1.3 and Eqs. (1.2), (1.13) and (1.16). The [shared C++ model](../common/problem.hpp) supplies the geometry, readings and noise levels. We first isolate the horizontal component of $z_1$ to introduce Gaussian inference, then combine all the factors.
 
 ## 1.1 · Joint, marginal and conditional PDFs
 
@@ -35,7 +35,7 @@ $$
 p(x,y)=p(y\mid x)p(x)=p(x\mid y)p(y).
 $$
 
-For three variables the chain rule gives $p(x,y,z)=p(z\mid x,y)p(y\mid x)p(x)$. If $z$ and $x$ are conditionally independent given $y$, then $p(z\mid x,y)=p(z\mid y)$. This simplification will let us write a motion density that depends on only the preceding pose and the current control.
+For three variables the chain rule gives $p(x,y,z)=p(z\mid x,y)p(y\mid x)p(x)$. If $z$ and $x$ are conditionally independent given $y$, then $p(z\mid x,y)=p(z\mid y)$. This lets us express the likelihood of each independent sensor reading using only the variables it observes.
 
 ### Bayes' rule
 
@@ -64,35 +64,17 @@ p(x)=\frac{1}{\sqrt{(2\pi)^N\det\Sigma}}
 \exp\left(-\frac12(x-\mu)^\top\Sigma^{-1}(x-\mu)\right).
 $$
 
-### The first displacement
+### The first absolute measurement
 
-Let $d=x_1-x_0$. Odometry gives the prior $p(d\mid u_1)=\mathcal N(1,1)$. The two observations of $l_1$ are
-
-$$
-z_{01}=l_1-x_0+v_{01}=2,\qquad
-z_{11}=l_1-x_1+v_{11}=0.8.
-$$
-
-Subtracting them cancels the unknown landmark position. Because the observation errors are independent and each has variance 1, their difference has variance 2.
+Write $s=p_{1x}$ and $y=z_{1x}$. A Gaussian prior on $s$ and an independent additive Gaussian sensor error give
 
 $$
-\Delta z=z_{01}-z_{11}=d+v_{01}-v_{11}=1.2,\qquad
-p(\Delta z\mid d)=\mathcal N(d,2).
+p(s,y)=\mathcal N(s;\mu_s,\sigma_s^2)\,\mathcal N(y;s,\sigma_v^2).
 $$
 
-The observation difference plays the role of $y$ in Bayes' rule, and $d$ plays the role of the unknown state. With $u_1$ given, the joint density at the observed difference is
+![Prior, absolute measurement likelihood and posterior](figures/bayes.svg)
 
-$$
-p(d,\Delta z=1.2\mid u_1)=
-\frac{1}{\sqrt{2\pi}}\exp\left(-\frac{(d-1)^2}{2}\right)
-\frac{1}{\sqrt{4\pi}}\exp\left(-\frac{(1.2-d)^2}{4}\right).
-$$
-
-![Prior from odometry, likelihood of the observation difference and posterior displacement density](figures/bayes.svg)
-
-**Figure 2.** The posterior peaks between 1 and 1.2 m. Odometry has half the variance of the observation difference, so its estimate receives twice the weight.
-
-[bayes.cpp](examples/bayes.cpp) integrates this product over $d$ by midpoint quadrature. Dividing by the resulting evidence $p(\Delta z=1.2\mid u_1)\approx0.228799\,\mathrm{m}^{-1}$ gives the solid curve.
+**Figure 2.** Fix the observation and multiply the prior by the likelihood. [bayes.cpp](examples/bayes.cpp) integrates this product over $s$ to normalize the posterior.
 
 ## 1.3 · Joint Gaussian factorization and inference
 
@@ -146,236 +128,144 @@ $$
 
 Integrating over $x$ removes the normalized conditional and leaves $p(y)$. Exchanging the blocks gives $p(x)=\mathcal N(\mu_x,\Sigma_{xx})$. If $\Sigma_{xy}=0$, the conditional equals the marginal and the joint Gaussian factors as $p(x)p(y)$.
 
-### Condition on the first observation difference
+### Condition on the absolute measurement
 
-For the joint vector $(d,\Delta z)$ the prior variance of $d$ contributes 1 to both diagonal entries and the cross term. The observation errors add 2 to the second diagonal entry. With $u_1=1$ given,
-
-$$
-\begin{bmatrix}d\\\Delta z\end{bmatrix}\sim
-\mathcal N\left(
-\begin{bmatrix}1\\1\end{bmatrix},
-\begin{bmatrix}1&1\\1&3\end{bmatrix}
-\right).
-$$
-
-![Joint density of displacement and observation difference with marginal and conditional PDFs](figures/gaussian.svg)
-
-**Figure 3.** In (a), the dashed line fixes $\Delta z=1.2$. In (b), integrating over all observation differences gives the dashed prior. Normalizing the horizontal slice gives the solid posterior from Figure 2.
-
-[gaussian.cpp](examples/gaussian.cpp) evaluates $K=1/3$ and $S=1-1/3$. The reading exceeds the odometry prediction by 0.2 m, so the posterior shifts by one third of that discrepancy.
+With $y=s+v$ and independent zero-mean noise $v$, the measurement shares the uncertainty in $s$. Only its own variance includes the extra sensor noise.
 
 $$
-p(d\mid u_1,\Delta z=1.2)=
-\mathcal N\left(1+\frac13(1.2-1),\ 1-\frac13\right)
-=\mathcal N\left(\frac{16}{15},\frac23\right).
+\begin{bmatrix}s\\y\end{bmatrix}\sim
+\mathcal N\left(\begin{bmatrix}\mu_s\\\mu_s\end{bmatrix},
+\begin{bmatrix}\sigma_s^2&\sigma_s^2\\\sigma_s^2&\sigma_s^2+\sigma_v^2\end{bmatrix}\right).
 $$
+
+![Joint density of horizontal position and its measurement](figures/gaussian.svg)
+
+**Figure 3.** Integrating over $y$ gives the dashed marginal on the right. Normalizing the horizontal slice at the observed $y$ gives the solid posterior. [gaussian.cpp](examples/gaussian.cpp) computes that conditional directly.
 
 ## 1.4 · Information form and marginal PDFs
 
 Expand the Gaussian exponent and collect the terms independent of $x$ into the normalization constant.
 
 $$
-p(x)\propto\exp\left(-\tfrac12 x^\top A x+b^\top x\right),
-\qquad A=\Sigma^{-1},\quad b=\Sigma^{-1}\mu.
+p(x)\propto\exp\left(-\tfrac12 x^\top \Lambda x+\eta^\top x\right),
+\qquad \Lambda=\Sigma^{-1},\quad \eta=\Sigma^{-1}\mu.
 $$
 
-$A$ is the information matrix and $b$ the information vector. For a joint PDF, use the blocks from Barfoot §2.2.5, Eq. (2.60).
+$\Lambda$ is the information matrix and $\eta$ the information vector. We use $\Lambda,\eta$ throughout both chapters for the quantities Barfoot calls $A,b$ in §2.2.5, Eq. (2.60). For a joint PDF, partition them as follows.
 
 $$
 \Sigma^{-1}=
-\begin{bmatrix}A_{xx}&A_{xy}\\A_{yx}&A_{yy}\end{bmatrix},
+\begin{bmatrix}\Lambda_{xx}&\Lambda_{xy}\\\Lambda_{yx}&\Lambda_{yy}\end{bmatrix},
 \qquad
-\Sigma^{-1}\mu=\begin{bmatrix}b_x\\b_y\end{bmatrix}.
+\Sigma^{-1}\mu=\begin{bmatrix}\eta_x\\\eta_y\end{bmatrix}.
 $$
 
-To obtain $p(x)$, collect the terms involving $y$ and complete the square with $c=A_{yy}^{-1}(b_y-A_{yx}x)$.
+To obtain $p(x)$, collect the terms involving $y$ and complete the square with $c=\Lambda_{yy}^{-1}(\eta_y-\Lambda_{yx}x)$.
 
 $$
--\tfrac12 y^\top A_{yy}y+y^\top(b_y-A_{yx}x)
-=-\tfrac12(y-c)^\top A_{yy}(y-c)+\tfrac12 c^\top A_{yy}c.
+-\tfrac12 y^\top \Lambda_{yy}y+y^\top(\eta_y-\Lambda_{yx}x)
+=-\tfrac12(y-c)^\top \Lambda_{yy}(y-c)+\tfrac12 c^\top \Lambda_{yy}c.
 $$
 
 Integrating the centered exponential over $y$ contributes a constant. The remaining term depends on $x$ through $c$. Expanding it yields the information parameters of the marginal.
 
 $$
 \begin{aligned}
-\Sigma_{xx}^{-1}&=A_{xx}-A_{xy}A_{yy}^{-1}A_{yx},\\
-\Sigma_{xx}^{-1}\mu_x&=b_x-A_{xy}A_{yy}^{-1}b_y.
+\Sigma_{xx}^{-1}&=\Lambda_{xx}-\Lambda_{xy}\Lambda_{yy}^{-1}\Lambda_{yx},\\
+\Sigma_{xx}^{-1}\mu_x&=\eta_x-\Lambda_{xy}\Lambda_{yy}^{-1}\eta_y.
 \end{aligned}
 $$
 
-For $p(y)$ exchange $x$ and $y$. Conditioning instead fixes $y$ directly in the exponent, giving information matrix $A_{xx}$ and vector $b_x-A_{xy}y$.
+For $p(y)$ exchange $x$ and $y$. Conditioning instead fixes $y$ directly in the exponent, giving information matrix $\Lambda_{xx}$ and vector $\eta_x-\Lambda_{xy}y$.
 
 | Operation | Covariance form | Information form |
 |---|---|---|
-| Marginalize $y$ | Keep $\Sigma_{xx}$ | Take the Schur complement of $A_{yy}$ |
-| Condition on $y$ | Take the Schur complement of $\Sigma_{yy}$ | Keep $A_{xx}$ |
+| Marginalize $y$ | Keep $\Sigma_{xx}$ | Take the Schur complement of $\Lambda_{yy}$ |
+| Condition on $y$ | Take the Schur complement of $\Sigma_{yy}$ | Keep $\Lambda_{xx}$ |
 
-For the same pair $(d,\Delta z)$,
+The distinction matters in SLAM. Fixing a landmark at a known position gives a conditional pose density. Integrating out an uncertain landmark gives a marginal pose density.
 
-$$
-A=\begin{bmatrix}1.5&-0.5\\-0.5&0.5\end{bmatrix},
-\qquad b=A\begin{bmatrix}1\\1\end{bmatrix}=\begin{bmatrix}1\\0\end{bmatrix}.
-$$
+## 1.5 · The handbook's landmark SLAM model
 
-Conditioning on $\Delta z=1.2$ gives precision $1.5$ and information $1-(-0.5)(1.2)=1.6$. Their ratio gives $1.6/1.5=1.067$ m to three decimals, the same result as §1.3.
-
-Eliminating $d$ instead gives marginal precision $0.5-0.5^2/1.5=1/3$ and information $0-(-0.5)/1.5=1/3$. Thus $p(\Delta z\mid u_1)=\mathcal N(1,3)$. Evaluating this PDF at 1.2 recovers the evidence from §1.2.
-
-## 1.5 · Landmark SLAM as probabilistic inference
-
-We now estimate a complete path and a static map together. Each observation has a known landmark identity. Use the following notation throughout the model.
-
-| Symbol | Meaning |
-|---|---|
-| $x=(x_0,\ldots,x_T)$ | Trajectory, with pose $x_t$ at time $t$ |
-| $l=(l_1,\ldots,l_M)$ | Landmark positions in the world frame |
-| $u=(u_1,\ldots,u_T)$ | Known controls or odometry increments |
-| $z=\{z_{tj}:(t,j)\in\mathcal O\}$ | Observations, where $\mathcal O$ lists observed time and landmark pairs |
-
-The target is the **full SLAM posterior** $p(x,l\mid z,u)$. The pose at time zero has prior $p(x_0)$. Allow an independent map prior $p(l)$. Controls are treated as given.
-
-### Motion model
-
-For Euclidean coordinates, predict the next pose with $f$ and model the discrepancy as independent Gaussian process noise.
+The full state in Eq. (1.2) stacks **poses and landmarks**. Write
 
 $$
-x_t=f(x_{t-1},u_t)+w_t,\qquad w_t\sim\mathcal N(0,Q_t),
+x=(p_1,p_2,p_3,\ell_1,\ell_2),\qquad
+p_t=(p_{tx},p_{ty},\theta_t),\quad \ell_j=(\ell_{jx},\ell_{jy}).
 $$
 
-$$
-p(x_t\mid x_{t-1},u_t)=\mathcal N(x_t;f(x_{t-1},u_t),Q_t).
-$$
+We treat each pose and each landmark as one variable block. A pose contains position and heading, while a landmark contains position only. The handbook's introductory model treats poses as vectors in a local coordinate chart.
 
-The Markov assumption means that once the previous pose and current control are known, earlier poses do not enter this transition. On a line, $f(x_{t-1},u_t)=x_{t-1}+u_t$.
+### Odometry is a measurement
 
-### Sensor model
-
-Predict the reading with $h$ and add independent observation noise.
+With Eq. (1.16), the robot measures its change in pose. Use the same coordinate axes for both poses. The likelihood of the observed increment is
 
 $$
-z_{tj}=h(x_t,l_j)+v_{tj},\qquad v_{tj}\sim\mathcal N(0,R_{tj}),
+o_t=p_{t+1}-p_t+\epsilon_t,\qquad
+p(o_t\mid p_{t+1},p_t)=\mathcal N(o_t;p_{t+1}-p_t,\Sigma_S).
 $$
 
+Once $o_t$ is observed, this factor couples two unknown poses. Its prediction is a coordinate difference. No commanded input or additional transition density is needed.
+
+### World-frame bearing
+
+For $\Delta=\ell_j-(p_{tx},p_{ty})^\top$, the handbook's Eq. (1.13) gives
+
 $$
-p(z_{tj}\mid x_t,l_j)=\mathcal N(z_{tj};h(x_t,l_j),R_{tj}).
+h(p_t,\ell_j)=\operatorname{atan2}(\Delta_y,\Delta_x),\qquad
+p(z_k\mid p_t,\ell_j)=\mathcal N(z_k;h(p_t,\ell_j),\Sigma_R).
 $$
 
-A signed displacement sensor on a line uses $h(x_t,l_j)=l_j-x_t$. A planar range sensor uses $h(x_t,l_j)=\|l_j-\operatorname{position}(x_t)\|_2$. The latter is nonlinear.
+The angle is relative to the world $x$ axis, so heading does not appear. We use the local Gaussian angle model of Eq. (1.14) and wrap innovations to the nearest branch. This is a small-noise approximation near the branch cut. A ray specifies direction but leaves distance undetermined. In particular, without a prior on $\ell_2$, a single bearing cannot locate it along the ray.
 
 ### Factorize the posterior
 
-The chain rule and motion model give a trajectory prior conditioned on controls. Observations are conditionally independent given the trajectory and map. Applying Bayes' rule gives
+Write $z=(z_1,z_2,z_3,z_4)$ and $o=(o_1,o_2)$. With independent priors and conditionally independent observation errors, the nine factors of Eq. (1.5) take the following form using measured odometry.
 
 $$
 \begin{aligned}
-p(x,l\mid z,u)
-&=\frac{p(z\mid x,l,u)\,p(x,l\mid u)}{p(z\mid u)}\\
-&\propto p(x_0)p(l)
-\prod_{t=1}^T p(x_t\mid x_{t-1},u_t)
-\prod_{(t,j)\in\mathcal O} p(z_{tj}\mid x_t,l_j).
+p(x\mid z,o)\propto{}&
+p(p_1)\,p(o_1\mid p_2,p_1)\,p(o_2\mid p_3,p_2)\\
+&\times p(\ell_1)p(\ell_2)\,p(z_1\mid p_1)\\
+&\times p(z_2\mid p_1,\ell_1)\,p(z_3\mid p_2,\ell_1)\,p(z_4\mid p_3,\ell_2).
 \end{aligned}
 $$
 
-Two observations of the same landmark share the unknown $l_j$. Once we integrate it out, the two poses become coupled. This is how seeing a landmark again can correct the trajectory.
+The absolute pose sensor and the pose prior are independent sources of information. The two observations of $\ell_1$ share the same unknown and therefore link the first two poses after marginalization.
 
 ## 1.6 · From MAP to nonlinear least squares
 
-The maximum a posteriori estimate maximizes the posterior density. The logarithm is increasing, and negating it turns maximization into minimization.
+The handbook uses the covariance as the subscript of the squared Mahalanobis norm, $\|e\|_\Sigma^2=e^\top\Sigma^{-1}e$. For a Gaussian factor of dimension $m$,
 
 $$
-(\hat x,\hat l)=\arg\max_{x,l}p(x,l\mid z,u)
-=\arg\min_{x,l}[-\log p(x,l\mid z,u)].
+-\log\mathcal N(e;0,\Sigma)=\tfrac12\|e\|_\Sigma^2+
+\tfrac12\log\det\Sigma+\tfrac m2\log(2\pi).
 $$
 
-For a Gaussian residual $r$ of dimension $d$ and fixed covariance $C$,
-
-$$
--\log\mathcal N(r;0,C)=
-\tfrac12 r^\top C^{-1}r+\tfrac12\log\det C+\tfrac d2\log(2\pi).
-$$
-
-The last two terms are constant in the state for fixed $C$. If the covariance depends on the state, the log determinant generally remains in the objective.
-
-Assume $x_0\sim\mathcal N(\mu_0,\Sigma_0)$ and a flat map prior. Write $\|r\|_W^2=r^\top Wr$. The product becomes a sum of three kinds of costs.
+With fixed covariances the last two terms are constant. The negative log turns the product into a sum. Let $\mathcal B=\{(2,1,1),(3,2,1),(4,3,2)\}$ list the measurement, pose and landmark indices. Then
 
 $$
 \begin{aligned}
-J(x,l)={}&\tfrac12\|x_0-\mu_0\|_{\Sigma_0^{-1}}^2\\
-&+\tfrac12\sum_{t=1}^T\|x_t-f(x_{t-1},u_t)\|_{Q_t^{-1}}^2\\
-&+\tfrac12\sum_{(t,j)\in\mathcal O}\|h(x_t,l_j)-z_{tj}\|_{R_{tj}^{-1}}^2.
+2F(x)={}&\|p_1-\mu_P\|_{\Sigma_P}^2+
+\sum_{j=1}^2\|\ell_j-\mu_{\ell_j}\|_{\Sigma_{\ell_j}}^2\\
+&+\|z_1-p_1\|_{\Sigma_1}^2+
+\sum_{t=1}^2\|o_t-(p_{t+1}-p_t)\|_{\Sigma_S}^2\\
+&+\sum_{(k,t,j)\in\mathcal B}
+\|\operatorname{wrap}(z_k-h(p_t,\ell_j))\|_{\Sigma_R}^2.
 \end{aligned}
 $$
 
-A Gaussian map prior would add another quadratic. A flat prior on unbounded coordinates is improper, so the remaining factors must constrain the unknowns sufficiently for a proper posterior.
+Thus $x_{\rm MAP}=\arg\max_x p(x\mid z,o)=\arg\min_x F(x)$. The bearing factors make this a nonlinear least-squares problem.
 
-The MAP problem is therefore $(\hat x,\hat l)=\arg\min_{x,l}J(x,l)$. If $f$ or $h$ is nonlinear in the unknowns, this is generally a nonlinear least-squares problem.
+## 1.7 · Which variables are coupled?
 
-## 1.7 · From the first displacement to the full trajectory
+The bearing $z_2$ depends on $p_1$ and $\ell_1$. Its likelihood couples these two variables directly. The bearing $z_3$ couples $p_2$ to the same landmark. Information about one pose can therefore affect the other through the landmark.
 
-### Marginalize the first landmark
+The nonlinear posterior has no single exact Gaussian precision. [matrices.cpp](examples/matrices.cpp) previews the local Gaussian derived in [Chapter 2](../02_numerical_linear_algebra/). Each cell represents a whole block. A colored block contains at least one nonzero entry.
 
-In §1.2 we eliminated $l_1$ by subtracting two observations. How does that shortcut relate to the full posterior in §1.5?
+![Local covariance and information, grouped by pose and landmark](figures/matrices.svg)
 
-With a flat landmark prior we can also integrate out the unknown offset $r=l_1-x_0$. The predicted readings are $r$ and $r-d$. Using $\mathcal N(a;m,s^2)$ for the Gaussian PDF evaluated at $a$,
-
-$$
-\int \mathcal N(2;r,1)\,\mathcal N(0.8;r-d,1)\,dr
-=\mathcal N(1.2;d,2).
-$$
-
-This is the dotted likelihood in Figure 2. [probability.cpp](examples/probability.cpp) checks the identity by numerical integration at five displacements. In this example, subtracting the readings and marginalizing the landmark give the same information about motion.
-
-### Extend the model to five poses and two landmarks
-
-The [running example](../common/problem.hpp) repeats this pattern at the other end of the trajectory. The initial prior anchors the trajectory, four motion PDFs connect consecutive poses, and four sensor PDFs connect the poses to landmarks.
-
-| Data | PDF | Values in metres |
-|---|---|---|
-| Initial pose | $p(x_0)=\mathcal N(0,1)$ | Anchor at 0 |
-| Odometry | $p(x_t\mid x_{t-1},u_t)=\mathcal N(x_{t-1}+u_t,1)$ | $u=(1,1,1,1)$ |
-| First landmark | $p(z_{t1}\mid x_t,l_1)=\mathcal N(l_1-x_t,1)$ | $z_{01}=2,\ z_{11}=0.8$ |
-| Second landmark | $p(z_{t2}\mid x_t,l_2)=\mathcal N(l_2-x_t,1)$ | $z_{32}=2,\ z_{42}=1.3$ |
-
-The second pair suggests $x_4-x_3=2-1.3=0.7$ m. This time the observations pull the displacement **below** the odometry reading. Applying the same formula gives a posterior centered at $(1+0.7/2)/(1+1/2)=0.9$ m.
-
-### What do the two matrices tell us?
-
-Take the joint posterior over $(x_0,x_1,x_2,x_3,x_4,l_1,l_2)$ given all controls and observations. Each Gaussian factor adds to its information matrix $A$. Consider just the first observation. Its contribution to the negative log density, up to a constant, is
-
-$$
-\frac{(l_1-x_0-z_{01})^2}{2R}
-=\frac{x_0^2-2x_0l_1+l_1^2}{2R}
-+\frac{z_{01}(x_0-l_1)}{R}+\mathrm{const}.
-$$
-
-The quadratic terms add the following block to the rows and columns for $x_0$ and $l_1$.
-
-$$
-\Delta A=\frac1R\begin{bmatrix}1&-1\\-1&1\end{bmatrix}.
-$$
-
-This explains the four updates in [add_relative_factor](examples/matrices.cpp). The reading $z_{01}$ enters the linear term, so changing the reading changes $b$. With this linear sensor and fixed noise variance, the contribution to $A$ stays the same.
-
-![Joint covariance and information matrices for the five poses and two landmarks](figures/matrices.svg)
-
-**Figure 4.** Both panels use the same variable order. The lines separate poses from landmarks. Blue indicates positive entries, orange negative entries and white zeros. Shading scales independently in each panel. Values are rounded for display.
-
-1. **Read the first row of $A$.** The prior, the first motion and the first landmark observation each contribute 1 at $(x_0,x_0)$. That gives 3 on the diagonal. The two entries of $-1$ identify the variables directly coupled to $x_0$.
-2. **Compare the entry for $x_0$ and $x_2$.** No factor involves both poses, so $A_{x_0x_2}=0$. In this joint Gaussian they are independent conditional on the remaining variables. Yet $\Sigma_{x_0x_2}=1$ because uncertainty in the starting position also affects later poses.
-3. **Recover the first displacement variance.** In the covariance panel, read the first two diagonal entries and their cross term. Using the unrounded values gives
-
-$$
-\operatorname{Var}(x_1-x_0\mid z,u)
-=\Sigma_{x_1x_1}+\Sigma_{x_0x_0}-2\Sigma_{x_0x_1}
-=\frac53+1-2(1)=\frac23\ \mathrm{m}^2.
-$$
-
-This is the variance of the solid curve in Figure 3(b). Shared uncertainty in the starting position cancels when taking the difference.
-
-### Check the negative log density
-
-The function `check_negative_log` in [matrices.cpp](examples/matrices.cpp) checks §1.6 at a fixed candidate $x=(0,1,2,3,4)$ and $l=(2,5)$. Only the second observation of each landmark disagrees with that candidate. The predicted readings are 1 m in both cases, so the residuals are $1-0.8=0.2$ and $1-1.3=-0.3$. Taking the negative log of the nine factors and dropping constants gives $\tfrac12(0.2^2+0.3^2)=0.065$.
+**Figure 4.** Compare the $p_1,p_3$ block across the panels. The information block is empty because no factor connects those poses directly. Their covariance block is filled because uncertainty propagates along the trajectory. In this Gaussian, a zero information block means conditional independence given the remaining variables.
 
 ## Experiments and reading
 
@@ -385,11 +275,12 @@ After [building](../README.md#run-the-experiments), run each program from the re
 |---|---|---|
 | 1.1–1.2 | [`./build/bayes`](examples/bayes.cpp) | Divide each joint density by the evidence to obtain the posterior. |
 | 1.3–1.4 | [`./build/gaussian`](examples/gaussian.cpp) | Compare conditioning in covariance form with marginalization in information form. |
-| 1.7 | [`./build/probability`](examples/probability.cpp) | Compare integrating out the landmark with subtracting the observations. |
-| 1.7 | [`./build/matrices`](examples/matrices.cpp) | Trace one observation into four matrix entries and recover the displacement variance. |
+| 1.7 | [`./build/probability`](examples/probability.cpp) | Evaluate the odometry and bearing likelihoods. |
+| 1.7 | [`./build/matrices`](examples/matrices.cpp) | Compare local information with covariance and recover the displacement variance. |
 
 Regenerate all plots with `cmake --build build --target figures`.
 
+- *SLAM Handbook*, Chapter 1, §§1.1–1.3, especially Eqs. (1.2), (1.5), (1.10), (1.13) and (1.16).
 - Barfoot, *State Estimation for Robotics*, second edition draft, §§2.1–2.2.5. See Eqs. (2.51)–(2.52) for the conditional PDF and (2.59)–(2.62) for marginals.
 - Thrun, Burgard and Fox, *Probabilistic Robotics*, Chapters 5–6 for motion and sensor models.
 - Dellaert and Kaess, *Factor Graphs for Robot Perception*, Chapter 2 for landmark SLAM.

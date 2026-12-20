@@ -1,0 +1,41 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 225' font-family='Times New Roman,Times,serif' font-size='15'><rect width='760' height='225' fill='white'/><text x='195.00' y='26.00' text-anchor='middle' fill='#243044' font-size='18'>(a)   Pose block before elimination</text>
+<text x='116.00' y='58.00' text-anchor='middle' fill='#243044' font-size='17'>p₁</text>
+<text x='75.00' y='94.00' text-anchor='end' fill='#243044' font-size='16'>p₁</text>
+<rect x='85' y='70' width='59' height='39' rx='2' fill='#295d9e'/>
+<text x='75.00' y='137.00' text-anchor='end' fill='#243044' font-size='16'>p₂</text>
+<rect x='85' y='113' width='59' height='39' rx='2' fill='#295d9e'/>
+<text x='75.00' y='180.00' text-anchor='end' fill='#243044' font-size='16'>p₃</text>
+<rect x='85' y='156' width='59' height='39' rx='2' fill='#edf1f6'/>
+<text x='179.00' y='58.00' text-anchor='middle' fill='#243044' font-size='17'>p₂</text>
+<rect x='148' y='70' width='59' height='39' rx='2' fill='#295d9e'/>
+<rect x='148' y='113' width='59' height='39' rx='2' fill='#295d9e'/>
+<rect x='148' y='156' width='59' height='39' rx='2' fill='#295d9e'/>
+<text x='242.00' y='58.00' text-anchor='middle' fill='#243044' font-size='17'>p₃</text>
+<rect x='211' y='70' width='59' height='39' rx='2' fill='#edf1f6'/>
+<rect x='211' y='113' width='59' height='39' rx='2' fill='#295d9e'/>
+<rect x='211' y='156' width='59' height='39' rx='2' fill='#295d9e'/>
+<text x='305.00' y='58.00' text-anchor='middle' fill='#243044' font-size='17'>ηp</text>
+<path d='M272.00 70.00 L272.00 195.00' stroke='#243044' stroke-width='1.00' stroke-dasharray='none'/><rect x='274' y='70' width='59' height='39' rx='2' fill='#00796d'/>
+<rect x='274' y='113' width='59' height='39' rx='2' fill='#00796d'/>
+<rect x='274' y='156' width='59' height='39' rx='2' fill='#00796d'/>
+<text x='571.00' y='26.00' text-anchor='middle' fill='#243044' font-size='18'>(b)   Marginal pose information</text>
+<text x='492.00' y='58.00' text-anchor='middle' fill='#243044' font-size='17'>p₁</text>
+<text x='451.00' y='94.00' text-anchor='end' fill='#243044' font-size='16'>p₁</text>
+<rect x='461' y='70' width='59' height='39' rx='2' fill='#be521d'/>
+<text x='451.00' y='137.00' text-anchor='end' fill='#243044' font-size='16'>p₂</text>
+<rect x='461' y='113' width='59' height='39' rx='2' fill='#295d9e'/>
+<text x='451.00' y='180.00' text-anchor='end' fill='#243044' font-size='16'>p₃</text>
+<rect x='461' y='156' width='59' height='39' rx='2' fill='#edf1f6'/>
+<text x='555.00' y='58.00' text-anchor='middle' fill='#243044' font-size='17'>p₂</text>
+<rect x='524' y='70' width='59' height='39' rx='2' fill='#295d9e'/>
+<rect x='524' y='113' width='59' height='39' rx='2' fill='#be521d'/>
+<rect x='524' y='156' width='59' height='39' rx='2' fill='#295d9e'/>
+<text x='618.00' y='58.00' text-anchor='middle' fill='#243044' font-size='17'>p₃</text>
+<rect x='587' y='70' width='59' height='39' rx='2' fill='#edf1f6'/>
+<rect x='587' y='113' width='59' height='39' rx='2' fill='#295d9e'/>
+<rect x='587' y='156' width='59' height='39' rx='2' fill='#be521d'/>
+<text x='681.00' y='58.00' text-anchor='middle' fill='#243044' font-size='17'>g</text>
+<path d='M648.00 70.00 L648.00 195.00' stroke='#243044' stroke-width='1.00' stroke-dasharray='none'/><rect x='650' y='70' width='59' height='39' rx='2' fill='#be521d'/>
+<rect x='650' y='113' width='59' height='39' rx='2' fill='#be521d'/>
+<rect x='650' y='156' width='59' height='39' rx='2' fill='#be521d'/>
+</svg>

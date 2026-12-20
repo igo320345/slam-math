@@ -1,10 +1,11 @@
 #pragma once
+#include "density.hpp"
 #include "plot.hpp"
 
 inline void plot_gaussian(int argc, char** argv, const Eigen::Matrix2d& Sigma,
                           const Eigen::Vector2d& mu, double y, double mean, double variance) {
     Plot p(argc, argv, 375);
-    p.text(58,24,"(a)   Joint PDF   p(d, Δz)","start");
+    p.text(58,24,"(a)   Joint PDF   p(s, y)","start");
     p.text(437,24,"(b)   Marginal and conditional PDFs","start");
     for (int tick=-6; tick<=6; tick+=3) {
         double row = 180-20*tick;
@@ -14,8 +15,8 @@ inline void plot_gaussian(int argc, char** argv, const Eigen::Matrix2d& Sigma,
         p.text(198+20*tick,341,std::to_string(tick));
         p.text(577+20*tick,341,std::to_string(tick));
     }
-    p.text(16,185,"Δz");
-    for (int x : {198,577}) p.text(x,364,"d (m)");
+    p.text(16,185,"y");
+    for (int x : {198,577}) p.text(x,364,"s (m)");
     p.line(58,320,338,320);
     // Transform unit circles into contours of constant Mahalanobis distance.
     Eigen::Matrix2d L = Sigma.llt().matrixL();
@@ -29,18 +30,18 @@ inline void plot_gaussian(int argc, char** argv, const Eigen::Matrix2d& Sigma,
                r==3 ? "#edf4fb" : r==2 ? "#c7def4" : "#91bde6");
     }
     p.line(58,180-20*y,338,180-20*y,orange,2,"6 3");
-    p.text(68,144,"Δz = 1.2","start",orange);
+    p.text(68,144,"observed y","start",orange);
     p.dot(198+20*mean,180-20*y,4.5,teal);
-    for (int i=0;i<=5;i++) {
-        int row=320-56*i;
+    for (int i=0;i<=6;i++) {
+        int row=320-45*i;
         p.line(437,row,717,row,i ? "#e4e9ef" : ink);
         p.text(426,row+5,"0."+std::to_string(i),"end");
     }
     auto axis = [](double t){return 437+280*t;};
-    p.path(axis,[&](double t){return 320-560*normal(14*t-7,mu(0),Sigma(0,0));},blue,"7 4");
-    p.path(axis,[&](double t){return 320-560*normal(14*t-7,mean,variance);},teal);
-    p.text(445,82,"p(d | u₁, Δz)","start",teal);
-    p.text(454,184,"p(d | u₁)","start",blue);
-    p.dot(577+20*mean,320-560*normal(mean,mean,variance),4.5,teal);
+    p.path(axis,[&](double t){return 320-450*normal(14*t-7,mu(0),Sigma(0,0));},blue,"7 4");
+    p.path(axis,[&](double t){return 320-450*normal(14*t-7,mean,variance);},teal);
+    p.text(445,82,"p(s | y)","start",teal);
+    p.text(454,184,"p(s)","start",blue);
+    p.dot(577+20*mean,320-450*normal(mean,mean,variance),4.5,teal);
     p.finish();
 }

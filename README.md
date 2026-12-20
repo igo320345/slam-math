@@ -1,6 +1,6 @@
 # SLAM math
 
-How does a noisy distance measurement turn into a row of a triangular matrix? Follow seven unknowns through Gaussian inference, numerical factorization and graph elimination. The final chapter adds a loop closure and a separate planar pose problem.
+How does a noisy bearing become a row of a triangular system? Follow three poses and two landmarks from the *SLAM Handbook*, Chapter 1, through Gaussian inference, numerical factorization and graph elimination.
 
 ## Topics by chapter
 
@@ -14,26 +14,22 @@ Each chapter combines notes and C++ experiments. Topics marked *planned* still n
 - Scalar and multivariate Gaussian densities
 - Gaussian inference, conditioning and marginalization via the Schur complement
 - Information matrix, information vector and information-form marginals
-- Landmark SLAM posterior, probabilistic motion and sensor models
+- Landmark SLAM posterior, odometry and bearing likelihoods
 - MAP estimation and nonlinear least squares via the negative log posterior
-- Posterior factors, covariance and information matrices for five poses and two landmarks
+- Posterior factors, covariance and information matrices for three poses and two landmarks
 
 Run `./build/bayes`, `./build/gaussian`, `./build/probability` and `./build/matrices` from the repository root.
 
 ### [2 · Numerical linear algebra](02_numerical_linear_algebra/)
 
-- Gaussian elimination
-- QR factorization
-- Cholesky factorization
-- Givens rotations
-- Schur complement
-- Householder transformations
-- Back substitution
-- Least squares
-- Normal equations
-- Numerical stability and conditioning (notes only)
+- Linearization of the nonlinear MAP objective and whitening
+- Normal equations and the information matrix
+- Symmetric Gaussian elimination, Cholesky factorization, forward and back substitution
+- QR factorization by Householder reflections, modified Gram–Schmidt and Givens rotations
+- Square-root information, Gaussian conditionals and the state update
+- Schur complement, joint PDF factorization and landmark marginalization
 
-Run `./build/dense` from the repository root.
+Run `./build/dense`, `./build/elimination`, `./build/qr` and `./build/schur` from the repository root.
 
 ### [3 · Sparse linear algebra](03_sparse_linear_algebra/)
 
@@ -104,24 +100,19 @@ cmake --build build -j 2
 cmake --build build --target figures
 ```
 
-Each executable prints the computation and runs numerical checks. Pass an optional SVG path to save one figure. The figures target regenerates all chapter images. Blue cells indicate entries with magnitude at least $10^{-10}$. Gray cells are below that display threshold.
+Each executable prints the computation and runs numerical checks. Pass an optional SVG path to save one figure. The figures target regenerates all chapter images.
 
 ## The running experiment
 
-[Problem](common/problem.hpp) uses the column order $x_0,x_1,x_2,x_3,x_4,l_1,l_2$. All positions are in metres along a line. Each independent measurement has standard deviation 1 m.
+![The three poses and two landmarks](01_probability_theory/figures/probability.svg)
 
-| Reading | Model | Values in row order |
-|---|---|---|
-| Anchor | $x_0$ | 0 |
-| Odometry | $x_{i+1}-x_i$ | 1, 1, 1, 1 |
-| First landmark | $l_1-x_0, l_1-x_1$ | 2, 0.8 |
-| Second landmark | $l_2-x_3, l_2-x_4$ | 2, 1.3 |
+The [shared model](common/problem.hpp) implements the graph of *SLAM Handbook* Figures 1.1–1.3. The state $x=(p_1,p_2,p_3,\ell_1,\ell_2)$ has three planar poses and two 2D landmark positions. All numerical data are illustrative. [Chapter 1](01_probability_theory/) introduces the priors and observations. The C++ model supplies their values and noise levels.
 
-![Running factor graph](04_probabilistic_graphical_models/figures/factors.svg)
+- $z_1$ measures the first pose. $z_2,z_3$ observe $\ell_1$ from $p_1,p_2$. $z_4$ observes $\ell_2$ from $p_3$.
+- Bearings use $h(p,\ell)=\operatorname{atan2}(\ell_y-p_y,\ell_x-p_x)$ in world coordinates, following Eq. (1.13).
+- Measured odometry $o_t$ has prediction $p_{t+1}-p_t$, following Eq. (1.16).
 
-The first two landmark observations suggest a displacement of 1.2 m. Odometry says 1 m. Subtracting two independent readings doubles the variance, so the landmark displacement gets half the weight. The compromise is $(1+1.2/2)/(1+1/2)=1.06667$ m. Look for that number in the examples in Chapters 2–4.
-
-The full estimate is approximately $(0,1.06667,2.06667,3.06667,3.96667,1.93333,5.16667)$. Remove the anchor and translating every position by the same amount leaves all residuals unchanged. The resulting rank deficiency breaks the positive-definite solves used here.
+[Chapter 2](02_numerical_linear_algebra/) linearizes these nine factors into a Jacobian with one block row per factor and one block column per variable. Chapters 3–6 reuse the resulting system for sparse and incremental experiments. Chapter 6 also has a separate SE(2) demonstration.
 
 ## Literature
 

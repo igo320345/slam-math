@@ -6,7 +6,9 @@ Three experiments isolate three kinds of work that an incremental smoother can r
 
 [Source](examples/incremental.cpp) · Run `./build/incremental`
 
-Append $x_4-x_0=4.2$ to the original nine readings. Stack the whitened row under the current triangular system.
+A loop observation measures the horizontal displacement $p_{3x}-p_{1x}$. Its whitened Jacobian $a^\top$ has opposite signs in the two horizontal position columns. Let $b$ denote the whitened innovation.
+
+Stack the whitened row under the current triangular system.
 
 $$
 \begin{bmatrix} R&d\\a^\top&b\end{bmatrix}
@@ -14,25 +16,27 @@ $$
 \begin{bmatrix}R'&d'\\0&\epsilon\end{bmatrix}.
 $$
 
-Apply a Givens rotation between the new row and pivot row $k$ whenever the incoming coefficient is nonzero. Discarding $\epsilon$ drops a constant from the cost, preserving the minimizer. Keep its square if tracking total residual energy. The last update uses seven rotations and moves $x_4$ from 3.96667 to 4.14615 m. The code checks both solutions against batch QR.
+Apply a Givens rotation between the new row and pivot row $k$ whenever the incoming coefficient is nonzero. Discarding $\epsilon$ drops a constant from the cost, preserving the minimizer. Keep its square if tracking total residual energy. 
 
-![Triangular patterns before and after the loop and after reordering](figures/incremental.svg)
+The code checks both solutions against batch QR.
 
-The third panel recomputes a factor using a fresh minimum-degree order. The first two panels come from row updates in the original order.
+![Square-root information before and after loop closure](figures/incremental.svg)
+
+Orange marks nonzero blocks that changed in the square-root information matrix. Both panels use the same variable order.
 
 ## 2. Reuse landmark conditionals
 
 [Source](examples/local.cpp) · Run `./build/local`
 
-Start again with the original measurements. Eliminate landmarks first as in Chapter 4. A new measurement $x_3-x_0=3.4$ multiplies only the pose density. The conditional $p(\ell\mid x)$ remains valid, even though its mean evaluated at the new pose estimate changes.
+Use the same loop measurement at the same fixed linearization point. Eliminate the landmarks first. The loop factor touches only poses, so $p(\delta\ell\mid\delta p)$ stays valid. Restrict $a$ to its pose blocks and update the marginal information matrix and vector.
 
 $$
-S'=S+aa^\top,\qquad h'=h+3.4a,\qquad a=e_3-e_0.
+S'=S+aa^\top,\qquad h'=h+ab.
 $$
 
-![Old pose block and updated block in two orders](figures/local.svg)
+![Pose information before and after loop closure](figures/local.svg)
 
-Pose 4 now has the smallest degree. Reorder and refactor the five-pose block, then evaluate the two cached conditionals. The new first landmark estimate is 1.96364 m. Compare against the batch solve with all seven unknowns.
+Orange marks the changed blocks. The new off-diagonal block directly links $p_1$ and $p_3$. Refactor the pose system and evaluate the cached landmark conditionals at the updated pose corrections.
 
 In a general Bayes tree update, the cliques containing the new factor's variables and their ancestors are removed and re-eliminated. Unaffected subtrees can be reattached using their separators. This example fixes the reusable leaves in advance and recomputes the whole pose block.
 
@@ -66,18 +70,18 @@ $$
 \frac{1-\cos\omega}{\omega}J_2\right]\rho\right).
 $$
 
-The coefficients approach 1 and 0. The code uses series near zero. It evaluates Jacobian columns by central differences with step $10^{-6}$ in these coordinates.
+The coefficients approach 1 and 0. The code uses series near zero. It evaluates Jacobian columns by central differences in these coordinates.
 
 ### Solve and relinearize
 
-Stack five three-component errors into $r$ and differentiate with respect to twelve free coordinates. Gauss–Newton sets $\lambda=0$ in
+Stack the errors into $r$ and differentiate with respect to the free poses. Gauss–Newton sets $\lambda=0$ in
 
 $$
 (J^\top J+\lambda I)d=-J^\top r.
 $$
 
-The damped Levenberg–Marquardt variant rejects a trial if its cost fails to decrease, multiplies damping by 10 on rejection and by 0.3 on acceptance. Both batch methods reduce $\|r\|^2/2$ from about 0.04699 to 0.006471.
+Levenberg–Marquardt increases damping after rejecting a step that fails to decrease the cost and reduces damping after accepting a step.
 
-For selective or fluid relinearization, store a base pose and accumulated tangent offset $\delta_i$ per variable. Solve using $r+J\delta$ at the cached bases. When an offset norm exceeds 0.01, absorb it into that base, reset the offset and refresh incident factors. Watch the printed refresh count fall from five to two. The threshold mixes angular and translation units for this toy experiment. The solve remains dense and the cached approximation can differ from full relinearization.
+For selective or fluid relinearization, store a base pose and accumulated tangent offset $\delta_i$ per variable. Solve using $r+J\delta$ at the cached bases. When an offset norm exceeds the chosen threshold, absorb it into that base, reset the offset and refresh incident factors. The threshold mixes angular and translation units for this toy experiment. The solve remains dense and the cached approximation can differ from full relinearization.
 
 **Reading.** Solà et al., *A micro Lie theory for state estimation in robotics*, Sections II–III and Appendix C. Grisetti et al., *A Tutorial on Graph-Based SLAM*. Kaess et al., *iSAM* and *iSAM2*. Dellaert and Kaess, *Factor Graphs for Robot Perception*, Chapters 5–6.

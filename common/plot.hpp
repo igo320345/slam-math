@@ -1,5 +1,5 @@
 #pragma once
-#include "density.hpp"
+#include "problem.hpp"
 #include <fstream>
 #include <iomanip>
 #include <string>

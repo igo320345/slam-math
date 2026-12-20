@@ -4,34 +4,34 @@
 
 int main(int argc, char** argv) {
     using namespace first_step;
-    // d is the unknown first displacement. Odometry gives its prior.
-    auto prior = [=](double d) {
-        return normal(d, u1, motion_variance);
+    // s is the horizontal coordinate of p1. Observe y = z1x.
+    auto prior = [=](double s) {
+        return normal(s, prior_mean, prior_variance);
     };
-    auto likelihood = [=](double d) {
-        return normal(delta_z, d, difference_variance);
+    auto likelihood = [=](double s) {
+        return normal(observation, s, measurement_variance);
     };
 
-    // p(d, delta_z | u1) = p(delta_z | d) p(d | u1). Hold delta_z fixed while integrating over d.
-    auto joint_slice = [&](double d) {
-        return likelihood(d) * prior(d);
+    // p(s, observation) = p(observation | s) p(s). Hold observation fixed while integrating over s.
+    auto joint_slice = [&](double s) {
+        return likelihood(s) * prior(s);
     };
     const double evidence = integrate(joint_slice, -16.0, 16.0, 32000);
 
-    // Divide by p(delta_z | u1) so that the area under the posterior equals one.
-    auto posterior = [&](double d) {
-        return joint_slice(d) / evidence;
+    // Divide by p(observation) so that the area under the posterior equals one.
+    auto posterior = [&](double s) {
+        return joint_slice(s) / evidence;
     };
 
-    std::cout << "p(delta_z = 1.2) = " << evidence
-              << "\n  d\tprior\tlikelihood\tjoint\tposterior\n";
-    for (double d : {-2.0, 0.0, 1.0, 1.2, 4.0}) {
-        std::cout << d << '\t' << prior(d) << '\t' << likelihood(d)
-                  << '\t' << joint_slice(d) << '\t' << posterior(d) << '\n';
+    std::cout << "p(observation = 1) = " << evidence
+              << "\n  s\tprior\tlikelihood\tjoint\tposterior\n";
+    for (double s : {-2.0, 0.0, 0.5, 1.0, 4.0}) {
+        std::cout << s << '\t' << prior(s) << '\t' << likelihood(s)
+                  << '\t' << joint_slice(s) << '\t' << posterior(s) << '\n';
     }
 
-    // Independent check: delta_z = d + noise, so its variance is the sum.
-    const double predicted = normal(delta_z, u1, motion_variance + difference_variance);
+    // Independent check: observation = s + noise, so its variance is the sum.
+    const double predicted = normal(observation, prior_mean, prior_variance + measurement_variance);
     check(std::abs(evidence - predicted) < 1e-10, "marginal density");
     check(std::abs(integrate(posterior, -16, 16, 32000) - 1) < 1e-10, "normalization");
 
