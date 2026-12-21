@@ -67,16 +67,16 @@ Simply permuting the original factor to $`PRP^\top`$ would preserve this product
 
 ```math
 \mathrm{fill}(R_P)=
-\#\{(i,j):i<j,\;(\Lambda_P)_{ij}=0,\;(R_P)_{ij}\ne 0\}.
+\#\{(i,j):j > i,\;(\Lambda_P)_{ij}=0,\;(R_P)_{ij}\ne 0\}.
 ```
 
 ### Why can a zero block become nonzero?
 
-Read the $`(p_1,p_3)`$ block in the landmark-first order. No measurement involves both poses, so this block of $`\Lambda`$ is zero. Yet the corresponding block of $`R`$ is orange. The product $`R^\top R`$ explains why. For block indices $`i<j`$,
+Read the $`(p_1,p_3)`$ block in the landmark-first order. No measurement involves both poses, so this block of $`\Lambda`$ is zero. Yet the corresponding block of $`R`$ is orange. The product $`R^\top R`$ explains why. For block indices $`j > i`$,
 
 ```math
 R_{ii}^\top R_{ij}
-=\Lambda_{ij}-\sum_{k<i} R_{ki}^\top R_{kj}.
+=\Lambda_{ij}-\sum_{k=1}^{i-1} R_{ki}^\top R_{kj}.
 ```
 
 The earlier row for $`\ell_1`$ has nonzero blocks in both pose columns. Their product contributes to the sum. In this example $`R_{p_1p_3}`$ must be nonzero to cancel that contribution. Changing the column order changes which rows enter the sum.
