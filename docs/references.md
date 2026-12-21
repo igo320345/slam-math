@@ -12,11 +12,14 @@
 
 ## 3 · Sparse linear algebra
 
-- Timothy A. Davis, Sivasankaran Rajamanickam and Wissam M. Sid-Lakhdar. *A Survey of Direct Methods for Sparse Linear Systems*.
+- *SLAM Handbook*, Chapter 1, §1.5, especially §1.5.3 and Figure 1.9.
+- Frank Dellaert and Michael Kaess. *Factor Graphs for Robot Perception*, Chapter 3.
+- Timothy A. Davis, Sivasankaran Rajamanickam and Wissam M. Sid-Lakhdar. *A Survey of Direct Methods for Sparse Linear Systems*, §§4.2, 5, 7 and 8.
 - Frank Dellaert and Michael Kaess. *Square Root SAM: Simultaneous Localization and Mapping via Square Root Information Smoothing*.
 
 ## 4 · Probabilistic graphical models
 
+- *SLAM Handbook*, Chapter 1, §1.6.
 - Daphne Koller and Nir Friedman. *Probabilistic Graphical Models: Principles and Techniques*.
 - Frank Dellaert and Michael Kaess. *Factor Graphs for Robot Perception*.
 - Frank Dellaert. *Factor Graphs and GTSAM: A Hands-on Introduction*.

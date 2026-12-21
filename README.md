@@ -34,29 +34,28 @@ Run `./build/dense`, `./build/elimination`, `./build/qr`, `./build/schur` and `.
 
 ### [3 · Sparse linear algebra](03_sparse_linear_algebra/)
 
-- Sparse QR
-- Sparse Cholesky
-- Fill-in
-- Variable ordering
-- Symbolic and numerical factorization
-- Elimination trees
-- Sparse matrix representation
-- Sparsity patterns
+- Why smoothing and mapping is sparse
+- Block structure of the Jacobian and information matrix
+- How variable order affects fill-in during square root factorization
+- Landmark-first and block COLAMD orderings
+- Sparse Cholesky and sparse QR
+- How sparsity saves memory and computation
 
-Run `./build/sparse` from the repository root.
+Run `./build/permutation` and `./build/sparse` from the repository root.
 
 ### [4 · Probabilistic graphical models](04_probabilistic_graphical_models/)
 
 - Bayes nets
+- From the information matrix to an undirected graph
 - Markov random fields
 - Factor graphs
-- Variable elimination
+- Variable elimination, separators and elimination trees
 - Marginalization
 - Gaussian factor graphs
 - Factor graph to linear system conversion
 - Gaussian conditionals
 
-Run `./build/factors` from the repository root.
+Run `./build/connections`, `./build/factors`, `./build/partial` and `./build/ordering` from the repository root.
 
 ### [5 · Graph theory](05_graph_theory/)
 

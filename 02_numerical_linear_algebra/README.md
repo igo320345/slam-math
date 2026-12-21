@@ -340,7 +340,6 @@ Each square represents a variable block. The percentages count **nonzero scalar 
 
 Eliminating $`\ell_1`$ removes one landmark but creates a new connection between $`p_1`$ and $`p_3`$. A landmark seen from many poses can create connections between every pair of those poses. This **fill-in** makes the remaining matrix denser and can increase the work needed to store and update it.
 
-Keeping a landmark until some of its observing poses have been eliminated can avoid that extra work. [Chapter 3](../03_sparse_linear_algebra/) shows how the elimination order affects fill-in.
 
 ## Run the computation
 

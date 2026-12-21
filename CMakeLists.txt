@@ -16,7 +16,7 @@ foreach(dir IN LISTS chapters)
     target_link_libraries(${name} PRIVATE Eigen3::Eigen)
     add_test(NAME ${name} COMMAND ${name})
     if(name STREQUAL "schur")
-      continue() # The reduction example draws the shared figure for section 2.6.
+      continue() # Numerical checks without a separate figure.
     endif()
     list(APPEND figure_names "${name}")
     add_custom_target(draw_${name} COMMAND ${name} "${scene_dir}/${name}.svg" DEPENDS ${name})
