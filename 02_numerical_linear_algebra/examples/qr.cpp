@@ -27,7 +27,7 @@ ThinQR gram_schmidt(const MatrixXd& A) {
 }
 
 // Reflect the active column onto the first coordinate of the active rows.
-// Apply exactly the same reflection to the innovation column b.
+// Apply exactly the same reflection to the whitened prediction error vector b.
 void householder_step(MatrixXd& augmented, int k) {
     const int length = augmented.rows() - k;
     VectorXd v = augmented.col(k).tail(length);

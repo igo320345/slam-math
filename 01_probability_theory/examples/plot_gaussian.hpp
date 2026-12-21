@@ -9,8 +9,8 @@ inline void plot_gaussian(int argc, char** argv, const Eigen::Matrix2d& Sigma,
     p.text(437,24,"(b)   Marginal and conditional PDFs","start");
     for (int tick=-6; tick<=6; tick+=3) {
         double row = 180-20*tick;
-        p.line(58,row,338,row,"#293449");
-        p.line(198+20*tick,40,198+20*tick,320,"#293449");
+        p.line(58,row,338,row,"#222222");
+        p.line(198+20*tick,40,198+20*tick,320,"#222222");
         p.text(47,row+5,std::to_string(tick),"end");
         p.text(198+20*tick,341,std::to_string(tick));
         p.text(577+20*tick,341,std::to_string(tick));
@@ -27,14 +27,14 @@ inline void plot_gaussian(int argc, char** argv, const Eigen::Matrix2d& Sigma,
         };
         p.path([&](double t){return 198+20*coord(t,0);},
                [&](double t){return 180-20*coord(t,1);},blue,"none",
-               r==3 ? "#162E43" : r==2 ? "#20516A" : "#26778E");
+               r==3 ? "#0D1D21" : r==2 ? "#1E444D" : "#306B79");
     }
     p.line(58,180-20*y,338,180-20*y,orange,2,"6 3");
     p.text(68,144,"observed y","start",orange);
     p.dot(198+20*mean,180-20*y,4.5,teal);
     for (int i=0;i<=6;i++) {
         int row=320-45*i;
-        p.line(437,row,717,row,i ? "#293449" : ink);
+        p.line(437,row,717,row,i ? "#222222" : ink);
         p.text(426,row+5,"0."+std::to_string(i),"end");
     }
     auto axis = [](double t){return 437+280*t;};

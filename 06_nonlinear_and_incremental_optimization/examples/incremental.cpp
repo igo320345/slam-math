@@ -1,12 +1,12 @@
 #include "block_order.hpp"
 #include "eliminate.hpp"
 int main(int argc,char** argv) {
-    constexpr int np = slam::poses, n = slam::variables, m = slam::rows;
+    constexpr int n = slam::variables, m = slam::rows;
     Problem p;
     MatrixXd A(m+1,n);
     A.topRows(m)=p.A;
     A.row(m).setZero();
-    A(m,0)=-1; A(m,np-3)=1;
+    A(m,slam::pose_offset(0))=-1; A(m,slam::pose_offset(slam::pose_count-1))=1;
     VectorXd b(m+1);
     b<<p.b,0.2;
     MatrixXd R=MatrixXd::Zero(n,n+1);
@@ -32,10 +32,10 @@ int main(int argc,char** argv) {
         if (i==m-1) before = R.leftCols(n);
     }
     using namespace figures;
-    const MatrixXd H = A.transpose()*A;
-    const Trace trace = eliminate(pattern(H,states,states),true);
+    const MatrixXd Lambda = A.transpose()*A;
+    const Trace trace = eliminate(pattern(Lambda,states,states),true);
     const BlockOrder order(states,trace.order);
-    const MatrixXd permuted = order.P * H * order.P.transpose();
+    const MatrixXd permuted = order.P * Lambda * order.P.transpose();
     const MatrixXd U = permuted.llt().matrixU();
     check((U.transpose()*U).isApprox(permuted), "reordered factor");
     std::cout << "Reordered square root\n" << U << '\n';

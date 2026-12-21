@@ -15,6 +15,10 @@ foreach(dir IN LISTS chapters)
     target_include_directories(${name} PRIVATE common)
     target_link_libraries(${name} PRIVATE Eigen3::Eigen)
     add_test(NAME ${name} COMMAND ${name})
+    if(name STREQUAL "schur")
+      continue() # The reduction example draws the shared figure for section 2.6.
+    endif()
+    list(APPEND figure_names "${name}")
     add_custom_target(draw_${name} COMMAND ${name} "${scene_dir}/${name}.svg" DEPENDS ${name})
     add_dependencies(scene_data draw_${name})
   endforeach()
@@ -23,6 +27,6 @@ endforeach()
 # Python and Manim are only needed when rendering the illustrations.
 foreach(target figures animations)
   add_custom_target(${target}
-    COMMAND python3 -B "${CMAKE_SOURCE_DIR}/visuals/render.py" "${scene_dir}" ${target}
+    COMMAND python3 -B "${CMAKE_SOURCE_DIR}/visuals/render.py" "${scene_dir}" ${target} ${figure_names}
     DEPENDS scene_data VERBATIM)
 endforeach()

@@ -10,13 +10,13 @@ int main(int argc, char** argv) {
     qr.compute(A);
     check(qr.info()==Eigen::Success && qr.solve(data.b).isApprox(data.solve()), "sparse QR");
 
-    const MatrixXd structure = pattern(data.H(), states, states);
+    const MatrixXd structure = pattern(data.Lambda(), states, states);
     Plot plot(argc, argv, 374);
     for (bool greedy : {false,true}) {
         const Trace trace = eliminate(structure,greedy);
         const BlockOrder order(states,trace.order);
         const auto& P = order.P;
-        const MatrixXd Lambda = P * data.H() * P.transpose();
+        const MatrixXd Lambda = P * data.Lambda() * P.transpose();
         const Sparse permuted = Lambda.sparseView();
         Eigen::SimplicialLLT<Sparse,Eigen::Lower,Eigen::NaturalOrdering<int>> solver;
         solver.analyzePattern(permuted);
@@ -54,7 +54,7 @@ int main(int argc, char** argv) {
             }
             r += order.labels[i].size;
         }
-        if (argc>1) panel(plot,greedy?414:38,greedy?"(b)   Minimum degree":"(a)   Natural order",
+        if (argc>1) panel(plot,greedy?414:38,greedy?"(b)   Minimum degree":"(a)   Landmarks first",
                           lower,order.labels,order.labels,"",reference);
     }
     plot.finish();

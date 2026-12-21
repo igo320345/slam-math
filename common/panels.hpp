@@ -18,14 +18,16 @@ inline const Blocks poses = [] {
     return result;
 }();
 inline const Blocks states = [] {
-    Blocks result = poses;
+    Blocks result;
     for (int j=1; j<=slam::landmark_count; ++j) result.push_back({indexed("ℓ",j),2});
+    result.insert(result.end(), poses.begin(), poses.end());
     return result;
 }();
 inline const Blocks factors = [] {
-    Blocks result = {{"πₚ",3}};
-    for (int t=1; t<slam::pose_count; ++t) result.push_back({indexed("o",t),3});
+    Blocks result;
     for (int j=1; j<=slam::landmark_count; ++j) result.push_back({indexed("πℓ",j),2});
+    result.push_back({"πₚ",3});
+    for (int t=1; t<slam::pose_count; ++t) result.push_back({indexed("o",t),3});
     result.push_back({"z₁",3});
     for (int k=0; k<slam::bearing_count; ++k) result.push_back({indexed("z",k+2),1});
     return result;
@@ -65,36 +67,44 @@ inline MatrixXd pattern(const MatrixXd& matrix, const Blocks& rows, const Blocks
     return support;
 }
 
+enum class Highlight { Changed, NewBlocks };
+
 inline void panel(Plot& plot, int left, std::string title, const MatrixXd& matrix,
                   const Blocks& rows, Blocks cols, std::string rhs = "",
-                  const MatrixXd& compare = {}) {
+                  const MatrixXd& compare = {}, Highlight mode = Highlight::Changed,
+                  int w = 19, int h = 0) {
     if (!rhs.empty()) cols.push_back({rhs,1});
     const MatrixXd support = pattern(matrix,rows,cols);
     const bool highlight = compare.size() != 0;
     MatrixXd changed;
-    if (highlight) changed = pattern(matrix-compare,rows,cols);
+    if (highlight) {
+        if (mode == Highlight::NewBlocks)
+            changed = support - pattern(compare,rows,cols);
+        else
+            changed = pattern(matrix-compare,rows,cols);
+    }
 
-    const int w = 19, h = rows.size()>20 ? 16 : 17;
+    if (h == 0) h = rows.size()>20 ? 16 : 17;
     const int x = left+174-w*int(cols.size())/2;
     const int y = 62;
     const int right = x+w*cols.size(), bottom = y+h*rows.size();
     plot.text(left+166,23,title,"middle",ink,18);
     for (int i=0; i<=rows.size(); ++i) {
         const int v = y+h*i;
-        plot.line(x,v,right,v,"#394459",0.6);
+        plot.line(x,v,right,v,"#444444",0.6);
         if (i<rows.size()) plot.text(x-8,v+h/2+4,rows[i].label,"end",ink,14);
     }
     for (int j=0; j<=cols.size(); ++j) {
         const int u = x+w*j;
-        plot.line(u,y,u,bottom,"#394459",0.6);
+        plot.line(u,y,u,bottom,"#444444",0.6);
         if (j==cols.size()) break;
         const bool vector = !rhs.empty() && j+1==cols.size();
         plot.text(u+w/2.0,y-8,cols[j].label,"middle",ink,13);
         if (vector) plot.line(u,y,u,bottom,ink,1.2);
         for (int i=0; i<rows.size(); ++i) {
             if (!support(i,j)) continue;
-            const auto color = highlight && changed(i,j) ? "#FFAB62" :
-                               vector ? teal : "#58C4DD";
+            const auto color = highlight && changed(i,j) ? orange :
+                               vector ? teal : blue;
             plot.out << "<rect x='" << u+1 << "' y='" << y+h*i+1
                      << "' width='" << w-2 << "' height='" << h-2 << "' fill='" << color << "'/>";
         }

@@ -12,7 +12,7 @@ A graph is chordal if every cycle of length at least four has an edge between no
 
 ![Extended observation graph and corresponding Bayes tree](figures/trees.png)
 
-The orange edge is computational fill. The minimum-degree ordering eliminates $`p_3`$ first, connecting $`p_2`$ to $`\ell_2`$.
+The orange edge is computational fill. In landmark-first order, eliminating $`\ell_1`$ leaves the odometry edge between $`p_1`$ and $`p_2`$ in place. Eliminating $`\ell_2`$ then connects $`p_1`$ and $`p_3`$.
 
 ## From columns to cliques
 
@@ -20,7 +20,7 @@ A clique is a set of pairwise adjacent vertices. In a perfect order the later ne
 
 Visit the conditionals in reverse order. Attach each variable to the clique owning its earliest later neighbor. If the separator equals that entire parent clique, merge the variable into it. Otherwise start a child. The root has an empty separator.
 
-Each displayed row $`F\mid S`$ encodes $`p(x_F\mid x_S)`$. For instance the leaf $`\ell_1\mid p_1,p_2`$ stores the first landmark conditional from Chapter 4. The product of all rows reconstructs the Gaussian when numerical conditionals are supplied. This example constructs the structure only.
+Each displayed row $`F\mid S`$ encodes $`p(x_F\mid x_S)`$. For instance the leaf $`\ell_1\mid p_1,p_2`$ stores the first landmark conditional for this subgraph. The product of all rows reconstructs the Gaussian when numerical conditionals are supplied. This example constructs the structure only.
 
 The elimination tree has one node per variable. A clique tree groups maximal cliques so the cliques containing any given variable form a connected subtree. This is the running intersection property. A Bayes tree additionally assigns frontal variables and directed conditionals to those cliques.
 

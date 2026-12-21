@@ -20,6 +20,9 @@ namespace slam {
 constexpr int pose_count = 11, landmark_count = 5;
 constexpr int poses = 3*pose_count, landmarks = 2*landmark_count;
 constexpr int variables = poses + landmarks;
+// Zero-based block offsets in x = (landmarks, poses).
+constexpr int landmark_offset(int j) { return 2*j; }
+constexpr int pose_offset(int t) { return landmarks + 3*t; }
 constexpr int bearing_count = 3*landmark_count;
 constexpr int rows = variables + 3 + bearing_count;
 inline const double pi = std::acos(-1.0);
@@ -35,11 +38,11 @@ constexpr double landmark_sigma = 1.0, bearing_sigma = 0.1;
 
 inline VectorXd initial_state() {
     VectorXd x(variables);
-    x.head<3>() = pose_prior;
+    x.segment<3>(pose_offset(0)) = pose_prior;
     for (int t = 1; t < pose_count; ++t)
-        x.segment<3>(3*t) = x.segment<3>(3*(t-1)) + odometry[t-1];
+        x.segment<3>(pose_offset(t)) = x.segment<3>(pose_offset(t-1)) + odometry[t-1];
     for (int j = 0; j < landmark_count; ++j)
-        x.segment<2>(poses+2*j) = landmark_prior[j];
+        x.segment<2>(landmark_offset(j)) = landmark_prior[j];
     return x;
 }
 
@@ -66,22 +69,23 @@ inline Vector2d bearing_gradient(const Vector2d& displacement) {
 
 struct LinearSystem { MatrixXd A; VectorXd b; };
 
-// One row per scalar component. Whiten both the Jacobian and innovation.
+// One row per scalar component. Whiten both the Jacobian and prediction error.
 inline LinearSystem linearize(const VectorXd& x) {
     MatrixXd A = MatrixXd::Zero(rows, variables);
     VectorXd b(rows);
 
     // Prior on p1 and the independent absolute pose measurement z1.
     for (int j = 0; j < 3; ++j) {
-        A(j,j) = A(variables+j,j) = 1 / pose_sigma(j);
-        b(j) = (pose_prior(j) - x(j)) / pose_sigma(j);
-        b(variables+j) = (z1(j) - x(j)) / pose_sigma(j);
+        const int col = pose_offset(0)+j;
+        A(col,col) = A(variables+j,col) = 1 / pose_sigma(j);
+        b(col) = (pose_prior(j) - x(col)) / pose_sigma(j);
+        b(variables+j) = (z1(j) - x(col)) / pose_sigma(j);
     }
 
     // Eq. (1.16): measured odometry o_t has prediction p_(t+1) - p_t.
     for (int t = 0; t < pose_count-1; ++t) {
         for (int j = 0; j < 3; ++j) {
-            const int col = 3*t+j, row = 3+col;
+            const int col = pose_offset(t)+j, row = 3+col;
             const double prediction = x(col+3) - x(col);
             A(row,col) = -1 / odometry_sigma(j);
             A(row,col+3) = 1 / odometry_sigma(j);
@@ -91,7 +95,7 @@ inline LinearSystem linearize(const VectorXd& x) {
 
     // Independent landmark priors.
     for (int k = 0; k < landmark_count; ++k) {
-        const int col = poses + 2*k;
+        const int col = landmark_offset(k);
         A.block<2,2>(col,col) = Eigen::Matrix2d::Identity() / landmark_sigma;
         b.segment<2>(col) = (landmark_prior[k] - x.segment<2>(col)) / landmark_sigma;
     }
@@ -99,7 +103,7 @@ inline LinearSystem linearize(const VectorXd& x) {
     // Eq. (1.13): the heading column stays zero for a world-frame bearing.
     for (int k = 0; k < bearing_count; ++k) {
         const auto [t,j,z] = bearings[k];
-        const int p = 3*(t-1), l = poses + 2*(j-1), row = variables+3+k;
+        const int p = pose_offset(t-1), l = landmark_offset(j-1), row = variables+3+k;
         const Vector2d displacement = x.segment<2>(l) - x.segment<2>(p);
         const Vector2d gradient = bearing_gradient(displacement);
         A.block<1,2>(row,p) = -gradient.transpose() / bearing_sigma;
@@ -119,7 +123,7 @@ struct Problem {
         A = std::move(system.A);
         b = std::move(system.b);
     }
-    MatrixXd H() const { return A.transpose()*A; }
+    MatrixXd Lambda() const { return A.transpose()*A; }
     VectorXd eta() const { return A.transpose()*b; }
     VectorXd solve() const { return A.householderQr().solve(b); }
 };

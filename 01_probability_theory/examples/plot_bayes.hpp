@@ -7,7 +7,7 @@ void plot_bayes(int argc, char** argv, Prior prior, Likelihood likelihood, Poste
     p.text(64, 25, "Density (m⁻¹)", "start");
     for (int i=0; i<=6; ++i) {
         int row = 290 - 40*i;
-        p.line(64,row,724,row,i ? "#293449" : ink);
+        p.line(64,row,724,row,i ? "#222222" : ink);
         p.text(52,row+5,"0."+std::to_string(i),"end");
     }
     for (int i=-6; i<=6; i+=2) {

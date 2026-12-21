@@ -6,11 +6,13 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 DIGITS = "₀₁₂₃₄₅₆₇₈₉"
-SYMBOLS = {"ℓ": r"\ell", "πₚ": r"\pi_p", "πℓ": r"\pi_\ell",
+SYMBOLS = {"dₚ": "d_p", "ℓ": r"\ell", "πₚ": r"\pi_p", "πℓ": r"\pi_\ell",
            "η": r"\eta", "ηp": r"\eta_p", "d, e": "d,e"}
 
 
 def formula(label):
+    if label.endswith("%)"):
+        return r"\text{" + label.replace("%", r"\%") + "}"
     match = re.fullmatch(r"(πℓ|[poℓz])([₀-₉]+)", label)
     if match:
         name, digits = match.groups()
@@ -32,7 +34,10 @@ def formula(label):
              "s (m)": r"s\ (\mathrm{m})", "observed y": r"\text{observed }y"}
     if label in units:
         return units[label]
-    for suffix in ("[ Λ | η ]", "[ A | b ]", "[ R | d ]", "Σ", "Λ",
+    for suffix, symbol in ((" Rp", "R_p"), (" R", "R")):
+        if label.endswith(suffix):
+            return r"\text{" + label.removesuffix(suffix) + r"}\quad " + symbol
+    for suffix in ("[ Λ | η ]", "[ A | b ]", "[ R | d ]", "[ R | y ]", "Σ", "Λ",
                    "p(s, y)", "p(y | s)", "p(s | y)", "p(s)"):
         if label.endswith(suffix):
             title = label.removesuffix(suffix).strip()
@@ -63,7 +68,7 @@ def geometry(source):
         else:
             raise ValueError(tag)
         items.append((tag, x, y, a, points if tag == "path" else element.text))
-    return width, height, svg[0].attrib["fill"], items
+    return width, height, items
 
 
 def render(source, dest, animate):
@@ -74,7 +79,7 @@ def render(source, dest, animate):
             raise
         raise SystemExit("Install Manim in the active environment with python3 -m pip install -r visuals/requirements.txt") from exc
 
-    width, height, background, items = geometry(source)
+    width, height, items = geometry(source)
     scale = 1/54
     def point(x, y):
         return [(x-width/2)*scale, (height/2-y)*scale, 0]
@@ -117,12 +122,12 @@ def render(source, dest, animate):
                 obj.set_z_index(layer)
                 # Show the inputs before the result, keeping labels above their edges.
                 if source.stem in ("probability", "factors"):
-                    stage = 1 if color == "#FFAB62" else 0
+                    stage = 1 if color == str(m.ORANGE) else 0
                 elif source.stem == "bayes":
-                    stage = {"#58C4DD": 1, "#FFAB62": 2, "#83E7BA": 3}.get(color, 0)
+                    stage = {str(m.BLUE): 1, str(m.ORANGE): 2, str(m.GREEN): 3}.get(color, 0)
                 else:
                     stage = int(x >= width/2)
-                    if tag == "rect" and color == "#FFAB62":
+                    if tag == "rect" and color == str(m.ORANGE):
                         stage = 2
                 stages.setdefault(stage, m.VGroup()).add(obj)
             for key in sorted(stages):
@@ -141,7 +146,7 @@ def render(source, dest, animate):
     options = dict(media_dir=str(source.parent.parent/"media"), renderer="cairo",
                    pixel_width=width*3, pixel_height=height*3,
                    frame_width=width*scale, frame_height=height*scale,
-                   background_color=background, frame_rate=24, verbosity="WARNING",
+                   frame_rate=24, verbosity="WARNING",
                    write_to_movie=animate, save_last_frame=not animate,
                    output_file=source.stem, disable_caching=True)
     with m.tempconfig(options):
@@ -162,7 +167,8 @@ def main():
     args = parser.parse_args()
     sources = args.directory.resolve()
     examples = {p.stem: p.parent.parent for p in ROOT.glob("0*/examples/*.cpp")}
-    for name in args.names or sorted(examples):
+    available = sorted(p.stem for p in sources.glob("*.svg") if p.stem in examples)
+    for name in args.names or available:
         src = sources/(name+".svg")
         animate = args.mode == "animations"
         out = sources.parent/"animations" if animate else examples[name]/"figures"

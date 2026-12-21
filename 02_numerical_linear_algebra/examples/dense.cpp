@@ -26,7 +26,7 @@ int main(int argc, char** argv) {
     if (argc > 1) {
         using namespace figures;
         Plot plot(argc, argv, 596);
-        panel(plot, 38, "(a)   Linearized factors   [ A | b ]", augment(A,b), factors, states, "b");
+        panel(plot, 38, "(a)   Whitened Jacobian   [ A | b ]", augment(A,b), factors, states, "b");
         panel(plot, 414, "(b)   Normal equations   [ Λ | η ]", augment(Lambda,eta), states, states, "η");
         plot.finish();
     }

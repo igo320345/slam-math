@@ -10,7 +10,7 @@ We extend the graph in the *SLAM Handbook*, Chapter 1, Figures 1.1–1.3, using 
 
 ## 1.1 · Joint, marginal and conditional PDFs
 
-A continuous random variable $`x`$ has a probability density function (PDF) $`p(x)`$ satisfying
+We consider continuous random variables that admit a probability density function (PDF). For a variable $`x`$, its density $`p(x)`$ satisfies
 
 ```math
 p(x)\geq 0,\qquad \int p(x)\,dx=1.
@@ -35,7 +35,7 @@ Rearranging gives two factorizations of the same joint PDF.
 p(x,y)=p(y\mid x)p(x)=p(x\mid y)p(y).
 ```
 
-For three variables the chain rule gives $`p(x,y,z)=p(z\mid x,y)p(y\mid x)p(x)`$. If $`z`$ and $`x`$ are conditionally independent given $`y`$, then $`p(z\mid x,y)=p(z\mid y)`$. This lets us express the likelihood of each independent sensor reading using only the variables it observes.
+For three variables the chain rule gives $`p(x,y,z)=p(z\mid x,y)p(y\mid x)p(x)`$. If $`z`$ and $`x`$ are conditionally independent given $`y`$, then $`p(z\mid x,y)=p(z\mid y)`$. In SLAM, we assume each sensor reading depends only on the variables it observes. Given the state, independent sensor errors let us multiply the individual likelihoods.
 
 ### Bayes' rule
 
@@ -115,13 +115,12 @@ gives $`\det\Sigma=\det S\det\Sigma_{yy}`$. Let $`d_x=x-\mu_x`$ and $`d_y=y-\mu_
 +d_y^\top\Sigma_{yy}^{-1}d_y.
 ```
 
-The determinant and exponent now split into two normalized Gaussian PDFs. Following Barfoot's notation, the argument on the left identifies the variable of each Gaussian.
+The determinant and exponent now split into two normalized Gaussian PDFs. Using the gain $`K`$ and Schur complement $`S`$ defined above gives
 
 ```math
 \begin{aligned}
 p(x,y)&=p(x\mid y)p(y),\\
-p(x\mid y)&=\mathcal N\left(\mu_x+\Sigma_{xy}\Sigma_{yy}^{-1}(y-\mu_y),
-\ \Sigma_{xx}-\Sigma_{xy}\Sigma_{yy}^{-1}\Sigma_{yx}\right),\\
+p(x\mid y)&=\mathcal N\left(\mu_x+K(y-\mu_y),S\right),\\
 p(y)&=\mathcal N(\mu_y,\Sigma_{yy}).
 \end{aligned}
 ```
@@ -151,7 +150,7 @@ p(x)\propto\exp\left(-\tfrac12 x^\top \Lambda x+\eta^\top x\right),
 \qquad \Lambda=\Sigma^{-1},\quad \eta=\Sigma^{-1}\mu.
 ```
 
-$`\Lambda`$ is the information matrix and $`\eta`$ the information vector. We use $`\Lambda,\eta`$ throughout both chapters for the quantities Barfoot calls $`A,b`$ in §2.2.5, Eq. (2.60). For a joint PDF, partition them as follows.
+$`\Lambda`$ is the information matrix and $`\eta`$ the information vector. For a joint PDF, partition them as follows.
 
 ```math
 \Sigma^{-1}=
@@ -178,7 +177,7 @@ Integrating the centered exponential over $`y`$ contributes a constant. The rema
 
 For $`p(y)`$ exchange $`x`$ and $`y`$. Conditioning instead fixes $`y`$ directly in the exponent, giving information matrix $`\Lambda_{xx}`$ and vector $`\eta_x-\Lambda_{xy}y`$.
 
-| Operation | Covariance form | Information form |
+| Operation | Resulting covariance | Resulting information matrix |
 |---|---|---|
 | Marginalize $`y`$ | Keep $`\Sigma_{xx}`$ | Take the Schur complement of $`\Lambda_{yy}`$ |
 | Condition on $`y`$ | Take the Schur complement of $`\Sigma_{yy}`$ | Keep $`\Lambda_{xx}`$ |
@@ -187,10 +186,10 @@ The distinction matters in SLAM. Fixing a landmark at a known position gives a c
 
 ## 1.5 · The handbook's landmark SLAM model
 
-The full state in Eq. (1.2) stacks **poses and landmarks**. Write
+The full state in Eq. (1.2) contains poses and landmarks. We stack the landmarks first, followed by poses in trajectory order.
 
 ```math
-x=(p_1,\ldots,p_T,\ell_1,\ldots,\ell_M),\qquad
+x=(\ell_1,\ldots,\ell_M,p_1,\ldots,p_T),\qquad
 p_t=(p_{tx},p_{ty},\theta_t),\quad \ell_j=(\ell_{jx},\ell_{jy}).
 ```
 
@@ -216,47 +215,73 @@ h(p_t,\ell_j)=\mathrm{atan2}(\Delta_y,\Delta_x),\qquad
 p(z_k\mid p_t,\ell_j)=\mathcal N(z_k;h(p_t,\ell_j),\Sigma_R).
 ```
 
-The angle is relative to the world $`x`$ axis, so heading does not appear. We use the local Gaussian angle model of Eq. (1.14) and wrap innovations to the nearest branch. This is a small-noise approximation near the branch cut. A ray specifies direction but leaves distance undetermined. Observations from different positions help determine the distance.
+The angle is relative to the world $`x`$ axis, so heading does not appear. We use the local Gaussian angle model of Eq. (1.14) and wrap prediction errors to the nearest branch. The Gaussian approximation is local. Wrapping keeps a small error small even when the predicted and observed bearings lie on opposite sides of the angle cut. A ray specifies direction but leaves distance undetermined. Observations from different positions help determine the distance.
 
 ### Factorize the posterior
 
-Let $`\mathcal B`$ contain one triple $`(k,t,j)`$ for each bearing $`z_k`$ from pose $`p_t`$ to landmark $`\ell_j`$. For $`T`$ poses and $`M`$ landmarks, independent priors and conditionally independent observation errors give
+Write $`z`$ for all measurements, including odometry $`o_t`$. Let $`\mathcal B`$ contain one triple $`(k,t,j)`$ for each bearing $`z_k`$ from pose $`p_t`$ to landmark $`\ell_j`$. For $`T`$ poses and $`M`$ landmarks, independent priors and conditionally independent observation errors give
 
 ```math
 \begin{aligned}
-p(x\mid z,o)\propto{}&
+p(x\mid z)\propto{}&
 p(p_1)\,p(z_1\mid p_1)
 \prod_{j=1}^{M}p(\ell_j)\\
-&\times\prod_{t=1}^{T-1}p(o_t\mid p_t,p_{t+1})
+&\times\prod_{t=1}^{T-1}p(o_t\mid p_{t+1},p_t)
 \prod_{(k,t,j)\in\mathcal B}p(z_k\mid p_t,\ell_j).
 \end{aligned}
 ```
 
-The absolute pose sensor and the pose prior are independent sources of information. The observations $`z_2,z_3,z_4`$ all depend on the same landmark $`\ell_1`$.
+Only the first pose has an explicit pose prior. The odometry measurements constrain the later poses relative to it. The absolute observation $`z_1`$ provides a separate measurement of the first pose. The observations $`z_2,z_3,z_4`$ all depend on the same landmark $`\ell_1`$.
 
 ## 1.6 · From MAP to nonlinear least squares
 
-The handbook uses the covariance as the subscript of the squared Mahalanobis norm, $`\|e\|_\Sigma^2=e^\top\Sigma^{-1}e`$. For a Gaussian factor of dimension $`m`$,
-
-```math
--\log\mathcal N(e;0,\Sigma)=\tfrac12\|e\|_\Sigma^2+
-\tfrac12\log\det\Sigma+\tfrac m2\log(2\pi).
-```
-
-With fixed covariances the last two terms are constant. The negative log turns the product into a sum. Therefore
+The **maximum a posteriori** estimate maximizes the posterior density. With a normalized prior and positive evidence, Bayes’ rule gives the MAP formulation in the *SLAM Handbook*, §1.2, Eqs. (1.6)–(1.8).
 
 ```math
 \begin{aligned}
-2F(x)={}&\|p_1-\mu_P\|_{\Sigma_P}^2+
-\sum_{j=1}^M\|\ell_j-\mu_{\ell_j}\|_{\Sigma_{\ell_j}}^2\\
-&+\|z_1-p_1\|_{\Sigma_1}^2+
-\sum_{t=1}^{T-1}\|o_t-(p_{t+1}-p_t)\|_{\Sigma_S}^2\\
-&+\sum_{(k,t,j)\in\mathcal B}
-\|\mathrm{wrap}(z_k-h(p_t,\ell_j))\|_{\Sigma_R}^2.
+x_{\mathrm{MAP}}
+&=\arg\max_x p(x\mid z)\\
+&=\arg\max_x \frac{p(z\mid x)p(x)}{p(z)}\\
+&=\arg\max_x p(z\mid x)p(x).
 \end{aligned}
 ```
 
-Thus $`x_{\mathrm{MAP}}=\arg\max_x p(x\mid z,o)=\arg\min_x F(x)`$. The bearing factors make this a nonlinear least-squares problem.
+The evidence $`p(z)`$ is constant with respect to $`x`$. In §1.5 the later poses have an implicit flat prior, so we use the factor product directly. The first pose prior and odometry anchor the trajectory. Write the unnormalized posterior $`\phi(x)`$ as a product of factors. Each $`x_i`$ collects just the variables used by factor $`\phi_i`$.
+
+```math
+\phi(x)=\prod_i\phi_i(x_i),\qquad
+x_{\mathrm{MAP}}=\arg\max_x\prod_i\phi_i(x_i).
+```
+
+In the generic factor notation, $`z_i`$ is the observed value or prior mean, $`h_i(x_i)`$ is its prediction, and $`\Sigma_i`$ is its covariance. The factor index $`i`$ ranges over all factors. The figure labels $`z_k`$ count sensor observations only.
+
+| Factor | Variables | Observed value or prior mean | Prediction | Covariance |
+|---|---|---|---|---|
+| First pose prior | $`p_1`$ | $`\mu_P`$ | $`p_1`$ | $`\Sigma_P`$ |
+| Landmark prior | $`\ell_j`$ | $`\mu_{\ell_j}`$ | $`\ell_j`$ | $`\Sigma_{\ell_j}`$ |
+| Absolute pose | $`p_1`$ | $`z_1`$ | $`p_1`$ | $`\Sigma_1`$ |
+| Odometry | $`p_t,p_{t+1}`$ | $`o_t`$ | $`p_{t+1}-p_t`$ | $`\Sigma_S`$ |
+| Bearing | $`p_t,\ell_j`$ | $`z_k`$ | $`h(p_t,\ell_j)`$ | $`\Sigma_R`$ |
+
+For Gaussian noise with fixed covariance, Eq. (1.17) gives
+
+```math
+\phi_i(x_i)\propto
+\exp\left(-\tfrac12\|z_i-h_i(x_i)\|_{\Sigma_i}^2\right),
+\qquad \|e\|_{\Sigma_i}^2=e^\top\Sigma_i^{-1}e.
+```
+
+Taking the negative logarithm turns the product into a sum. The normalizing constants and the common factor $`1/2`$ do not affect the minimizer.
+
+```math
+\begin{aligned}
+x_{\mathrm{MAP}}
+&=\arg\min_x\sum_i -\log\phi_i(x_i)\\
+&=\arg\min_x\sum_i\|z_i-h_i(x_i)\|_{\Sigma_i}^2.
+\end{aligned}
+```
+
+This is the nonlinear least-squares problem in Eq. (1.18). Each row of the table contributes one term per factor. For a bearing, take the wrapped difference between the observed and predicted angles. The $`\mathrm{atan2}`$ bearing prediction makes the objective nonlinear.
 
 ## 1.7 · Which variables are coupled?
 
@@ -276,7 +301,7 @@ After [building](../README.md#run-the-experiments), run each program from the re
 |---|---|---|
 | 1.1–1.2 | [`./build/bayes`](examples/bayes.cpp) | Divide each joint density by the evidence to obtain the posterior. |
 | 1.3–1.4 | [`./build/gaussian`](examples/gaussian.cpp) | Compare conditioning in covariance form with marginalization in information form. |
-| 1.5–1.6 | [`./build/probability`](examples/probability.cpp) | Evaluate the odometry and bearing likelihoods. |
+| 1.5–1.6 | [`./build/probability`](examples/probability.cpp) | Evaluate the prediction errors and the negative log posterior up to a constant. |
 | 1.7 | [`./build/matrices`](examples/matrices.cpp) | Compare local information with covariance and recover the displacement variance. |
 
 [Set up Manim](../README.md#render-the-figures) and regenerate all plots with `cmake --build build --target figures`.

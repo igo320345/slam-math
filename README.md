@@ -28,8 +28,9 @@ Run `./build/bayes`, `./build/gaussian`, `./build/probability` and `./build/matr
 - QR factorization by Householder reflections, modified Gram–Schmidt and Givens rotations
 - Square-root information, Gaussian conditionals and the state update
 - Schur complement, joint PDF factorization and landmark marginalization
+- Elimination and fill-in, and when retaining landmarks reduces computation
 
-Run `./build/dense`, `./build/elimination`, `./build/qr` and `./build/schur` from the repository root.
+Run `./build/dense`, `./build/elimination`, `./build/qr`, `./build/schur` and `./build/reduction` from the repository root.
 
 ### [3 · Sparse linear algebra](03_sparse_linear_algebra/)
 
@@ -127,7 +128,7 @@ The optional `animations` target uses the same Manim scenes with FFmpeg to produ
 
 ![The eleven poses and five landmarks](01_probability_theory/figures/probability.png)
 
-The [shared model](common/problem.hpp) extends the graph in *SLAM Handbook* Figures 1.1–1.3 to eleven planar poses and five landmarks. The state is $`x=(p_1,\ldots,p_{11},\ell_1,\ldots,\ell_5)`$.
+The [shared model](common/problem.hpp) extends the graph in *SLAM Handbook* Figures 1.1–1.3 to eleven planar poses and five landmarks. The state is $`x=(\ell_1,\ldots,\ell_5,p_1,\ldots,p_{11})`$.
 
 All numerical data are illustrative. [Chapter 1](01_probability_theory/) introduces the priors and observations. The C++ model supplies their values and noise levels.
 
@@ -136,7 +137,7 @@ All numerical data are illustrative. [Chapter 1](01_probability_theory/) introdu
 - Bearings use $`h(p,\ell)=\mathrm{atan2}(\ell_y-p_y,\ell_x-p_x)`$ in world coordinates, following Eq. (1.13).
 - Measured odometry $`o_t`$ has prediction $`p_{t+1}-p_t`$, following Eq. (1.16).
 
-[Chapter 2](02_numerical_linear_algebra/) linearizes these factors into a Jacobian with one block row per factor and one block column per variable. Chapters 3–6 reuse the resulting system for sparse and incremental experiments. Chapter 6 also has a separate SE(2) demonstration.
+[Chapter 2](02_numerical_linear_algebra/) linearizes each prediction $`h_i(x_i)`$ at $`x_i^0`$ and whitens its measurement Jacobian $`H_i`$ and prediction error. This gives the system $`A\delta\approx b`$ with one block row per factor and one block column per variable. Chapters 3–6 reuse the resulting system for sparse and incremental experiments. Chapter 6 also has a separate SE(2) demonstration.
 
 ## Literature
 

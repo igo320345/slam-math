@@ -12,9 +12,10 @@ int main(int argc, char** argv) {
     const MatrixXd Sigma = Lambda.inverse();
     std::cout << "Local covariance\n" << Sigma << "\nLocal information\n" << Lambda << '\n';
     check((Lambda*Sigma).isApprox(MatrixXd::Identity(A.cols(),A.cols())), "inverse");
-    const double variance = Sigma(0,0) + Sigma(3,3) - 2*Sigma(0,3);
+    const int i=slam::pose_offset(0), j=slam::pose_offset(1), k=slam::pose_offset(2);
+    const double variance = Sigma(i,i) + Sigma(j,j) - 2*Sigma(i,j);
     std::cout << "Horizontal displacement variance " << variance << '\n';
-    check(Lambda(0,6)==0 && std::abs(Sigma(0,6))>1e-5, "indirect correlation");
+    check(Lambda(i,k)==0 && std::abs(Sigma(i,k))>1e-5, "indirect correlation");
     if (argc > 1) {
         using namespace figures;
         Plot plot(argc, argv, 374);
