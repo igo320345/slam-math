@@ -4,7 +4,7 @@ How does a noisy bearing become a row of a triangular system? Follow an expanded
 
 ## Topics by chapter
 
-Each chapter combines notes and C++ experiments. Topics marked *planned* still need a worked example.
+Each chapter combines notes and C++ experiments. 
 
 ### [1 · Probability theory](01_probability_theory/)
 
@@ -18,8 +18,6 @@ Each chapter combines notes and C++ experiments. Topics marked *planned* still n
 - MAP estimation and nonlinear least squares via the negative log posterior
 - Posterior factors, covariance and information matrices for eleven poses and five landmarks
 
-Run `./build/bayes`, `./build/gaussian`, `./build/probability` and `./build/matrices` from the repository root.
-
 ### [2 · Numerical linear algebra](02_numerical_linear_algebra/)
 
 - Linearization of the nonlinear MAP objective and whitening
@@ -29,8 +27,6 @@ Run `./build/bayes`, `./build/gaussian`, `./build/probability` and `./build/matr
 - Square-root information, Gaussian conditionals and the state update
 - Schur complement, joint PDF factorization and marginalization of previous poses
 - Fill-in in the current pose and map after marginalizing the pose history
-
-Run `./build/dense`, `./build/elimination`, `./build/qr`, `./build/schur` and `./build/reduction` from the repository root.
 
 ### [3 · Sparse linear algebra](03_sparse_linear_algebra/)
 
@@ -42,9 +38,7 @@ Run `./build/dense`, `./build/elimination`, `./build/qr`, `./build/schur` and `.
 - Symbolic analysis, elimination trees and fill prediction
 - How sparsity saves memory and computation
 
-Run `./build/permutation`, `./build/sparse` and `./build/etree` from the repository root.
-
-### [4 · Probabilistic graphical models](04_probabilistic_graphical_models/)
+### [4 · Probabilistic graphical models](04_probabilistic_graphical_models/) (TODO)
 
 - Bayes nets
 - From the information matrix to an undirected graph
@@ -56,9 +50,7 @@ Run `./build/permutation`, `./build/sparse` and `./build/etree` from the reposit
 - Factor graph to linear system conversion
 - Gaussian conditionals
 
-Run `./build/connections`, `./build/factors`, `./build/partial` and `./build/ordering` from the repository root.
-
-### [5 · Graph theory](05_graph_theory/)
+### [5 · Graph theory](05_graph_theory/) (TODO)
 
 - Cliques
 - Chordal graphs
@@ -67,12 +59,10 @@ Run `./build/connections`, `./build/factors`, `./build/partial` and `./build/ord
 - Clique trees
 - Bayes trees
 - Vertex elimination
-- Maximum cardinality search *(planned)*
+- Maximum cardinality search
 - Running intersection property
 
-Run `./build/trees` from the repository root.
-
-### [6 · Nonlinear and incremental optimization](06_nonlinear_and_incremental_optimization/)
+### [6 · Nonlinear and incremental optimization](06_nonlinear_and_incremental_optimization/) (TODO)
 
 - Gauss–Newton
 - Levenberg–Marquardt
@@ -83,11 +73,9 @@ Run `./build/trees` from the repository root.
 - Nonlinear least squares
 - Linearization
 - Manifold optimization
-- Robust cost functions *(planned)*
+- Robust cost functions
 - Bayes tree updates using fixed landmark subtrees
 - Incremental smoothing through separate QR and local update examples
-
-Run `./build/incremental`, `./build/local`, `./build/poses` from the repository root.
 
 ## Run the experiments
 
