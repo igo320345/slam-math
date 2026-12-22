@@ -250,96 +250,89 @@ p_{\mathrm{lin}}(\delta^{(j)}\mid\delta^{(j+1)},\ldots,\delta^{(N)},z)=
 
 The filled blocks to the right of $`R_{jj}`$ identify the variables in this conditional. Back substitution evaluates these conditional means in reverse order. Add the resulting correction to $`x^0`$ and recompute the nonlinear residuals. The linear model predicts the improvement only locally.
 
-## 2.6 · Elimination, marginalization and fill-in
+## 2.6 · Marginalizing the previous poses
 
-The poses $`p_1`$ and $`p_3`$ both observe $`\ell_1`$. While the landmark is in the state, each bearing connects one pose to the landmark. If we remove $`\ell_1`$, where does the information shared by those poses go?
+Suppose we only need the robot's current pose $`p_T`$ and the map. We can integrate out $`p_1,\ldots,p_{T-1}`$ while keeping the information from their observations. What happens to the structure of the system?
 
-Keep the order $`\delta=(\delta\ell,\delta p)`$ and $`A=[A_\ell\ A_p]`$. We will eliminate the landmark corrections from the normal equations and compare the result with integrating them out of the joint Gaussian.
+![Joint information matrix and the marginal information matrix for the current pose and all landmarks](figures/schur.png)
 
-### Gaussian elimination gives the Schur complement
+**Figure 4.** On the left, orange marks the occupied blocks of $`\Lambda`$ that involve a previous pose. Imagine deleting those rows and columns. Only the blue blocks would remain. On the right, orange marks the additional blocks created by marginalization. Every landmark is now coupled to every other landmark and to the current pose.
 
-The normal equations are
+### Where do the new blocks come from?
+
+Follow the column for $`p_3`$ on the left. From that pose the robot observed both $`\ell_1`$ and $`\ell_2`$. No measurement involves both landmarks, so their cross block is zero. But both observations depend on the same uncertain pose. Once we integrate out that pose, the two landmark corrections become directly coupled.
+
+Odometry links successive poses, so this effect can extend to landmarks observed at different times. In our example even $`\ell_1`$ and $`\ell_5`$ become coupled. These newly occupied positions are **fill-in**.
+
+### The Schur complement keeps the information from past observations
+
+At the fixed linearization point, group the corrections into the variables we retain and the pose history,
+
+```math
+r=(\delta\ell_1,\ldots,\delta\ell_M,\delta p_T),
+\qquad h=(\delta p_1,\ldots,\delta p_{T-1}).
+```
+
+The subscripts below select the corresponding rows and columns of the original system. The plots keep the landmark-first order.
 
 ```math
 \begin{bmatrix}
-\Lambda_{\ell\ell}&\Lambda_{\ell p}\\
-\Lambda_{p\ell}&\Lambda_{pp}
+\Lambda_{rr}&\Lambda_{rh}\\
+\Lambda_{hr}&\Lambda_{hh}
 \end{bmatrix}
-\begin{bmatrix}\delta\ell\\\delta p\end{bmatrix}
-=\begin{bmatrix}\eta_\ell\\\eta_p\end{bmatrix}.
+\begin{bmatrix}r\\h\end{bmatrix}
+=\begin{bmatrix}\eta_r\\\eta_h\end{bmatrix}.
 ```
 
-For any proposed pose correction, the first block row gives
+For a proposed $`r`$, the second block row gives
 
 ```math
-\delta\ell=h-K\delta p,\qquad
-h=\Lambda_{\ell\ell}^{-1}\eta_\ell,\qquad
-K=\Lambda_{\ell\ell}^{-1}\Lambda_{\ell p}.
+h=a-Kr,\qquad
+a=\Lambda_{hh}^{-1}\eta_h,\qquad
+K=\Lambda_{hh}^{-1}\Lambda_{hr}.
 ```
 
-Substitution into the second row eliminates the landmarks. This is the block version of Gaussian elimination in §2.3.
+Substitute into the first block row. The remaining system has $`2M+3`$ unknowns.
 
 ```math
-S\delta p=g,\qquad
-S=\Lambda_{pp}-\Lambda_{p\ell}K,\qquad
-g=\eta_p-\Lambda_{p\ell}h.
+Sr=g,\qquad
+S=\Lambda_{rr}-\Lambda_{rh}K,\qquad
+g=\eta_r-\Lambda_{rh}a.
 ```
 
-The reduced system has $`3T`$ unknowns instead of $`3T+2M`$. Its matrix $`S`$ is the **Schur complement** of $`\Lambda_{\ell\ell}`$. Once we have solved for the trajectory, we can recover the landmark estimate by back substitution, $`\delta\ell^\star=h-K\delta p^\star`$.
+The first term $`\Lambda_{rr}`$ contains the blue blocks from Figure 4(a). The second term explains how information passes through the pose history. For the first two landmarks,
 
-### Why elimination gives the Gaussian marginal
+```math
+S_{\ell_1\ell_2}
+=\underbrace{\Lambda_{\ell_1\ell_2}}_{0}
+-\Lambda_{\ell_1 h}\Lambda_{hh}^{-1}\Lambda_{h\ell_2}.
+```
 
-Complete the square in the joint Gaussian from §2.2. Suppressing the fixed measurements, the density factors as
+The product is nonzero here. Simply deleting the history rows and columns would miss this contribution.
+
+### The same operation on the Gaussian density
+
+Completing the square in $`h`$ gives the factorization from Chapter 1. We suppress the fixed measurements in the notation.
 
 ```math
 \begin{aligned}
-p_{\mathrm{lin}}(\delta\ell,\delta p)
-&=p_{\mathrm{lin}}(\delta\ell\mid\delta p)\,p_{\mathrm{lin}}(\delta p),\\
-p_{\mathrm{lin}}(\delta\ell\mid\delta p)
-&=\mathcal N(h-K\delta p,\Lambda_{\ell\ell}^{-1}),\\
-p_{\mathrm{lin}}(\delta p)&=\mathcal N(S^{-1}g,S^{-1}).
+p_{\mathrm{lin}}(r,h)&=p_{\mathrm{lin}}(h\mid r)\,p_{\mathrm{lin}}(r),\\
+p_{\mathrm{lin}}(h\mid r)&=\mathcal N(a-Kr,\Lambda_{hh}^{-1}),\\
+p_{\mathrm{lin}}(r)&=\mathcal N(S^{-1}g,S^{-1}).
 \end{aligned}
 ```
 
-**Elimination** chooses the conditional mean $`h-K\delta p`$ for each proposed trajectory. **Marginalization** integrates over every landmark correction. The conditional integrates to one, and its peak height is independent of $`\delta p`$ because its covariance is fixed. Both operations therefore leave the same pose objective up to an additive constant in the negative log. This argument applies to the Gaussian at the current linearization point.
+Integrating over $`h`$ removes the normalized conditional. Solving $`Sr=g`$ gives the same current pose and map corrections as the full Gaussian solve. If we save the conditional, we can also recover the previous pose corrections by back substitution.
 
-### Where a new connection comes from
+### What happens to the square root?
 
-In our example, the landmarks are independent given the poses. Consider only the contribution of $`\ell_1`$ to the block connecting $`p_1`$ and $`p_3`$. No measurement directly couples this pair, so $`\Lambda_{p_1p_3}=0`$. After eliminating $`\ell_1`$, the block becomes
+![Joint and marginal square root information matrices in landmark-first order](figures/reduction.png)
 
-```math
-S_{p_1p_3}
-=\underbrace{\Lambda_{p_1p_3}}_{0}
--\Lambda_{p_1\ell_1}
- \Lambda_{\ell_1\ell_1}^{-1}
- \Lambda_{\ell_1p_3}.
-```
+**Figure 5.** The left panel shows $`R^\top R=\Lambda`$. The right panel shows the triangular factor $`R_r^\top R_r=S`$. Every block on or above its diagonal is occupied. Both figures report the percentage of occupied variable blocks over the entire grid, including the lower triangle.
 
-The product is nonzero here. The two poses now share a direct constraint through the information left by the landmark. This new nonzero block is **fill-in**. The update also affects $`(p_1,p_2)`$ and $`(p_2,p_3)`$, but odometry already connects those pairs.
+The previous pose columns lie between the landmarks and $`p_T`$. To compute $`R_r`$ directly from the Jacobian, [reduction.cpp](examples/reduction.cpp) applies Householder reflections to those columns first. The bottom equations then involve only $`r`$. A second QR factorization of those equations gives $`R_r`$.
 
-### Compare the two square-root information matrices
-
-With landmarks first, the trailing block of the Cholesky factor in Figure 2 gives the square root of the marginal pose information matrix.
-
-```math
-R^\top R=\Lambda,
-\qquad R=
-\begin{bmatrix}R_{\ell\ell}&R_{\ell p}\\0&R_p\end{bmatrix},
-\qquad R_p^\top R_p=S.
-```
-
-![Landmark-first joint square root and its trailing pose marginal, with nonzero scalar percentages](figures/reduction.png)
-
-**Figure 4.** Orange on the left marks the landmark rows. Eliminating those variables during factorization already introduces fill-in in the lower-right pose block. The right panel enlarges that same block and highlights the pose pairs absent from $`\Lambda_{pp}`$. Follow the first landmark row across $`p_1,p_2,p_3`$ to see why $`(p_1,p_3)`$ is now connected.
-
-Each square represents a variable block. The percentages count **nonzero scalar entries** across the entire matrix, including the zero lower triangle in the denominator. The code treats magnitudes at or below $`10^{-10}`$ as zero. The pose marginal contains fewer nonzero entries overall, but they occupy a larger fraction of the smaller matrix.
-
-[reduction.cpp](examples/reduction.cpp) checks that the trailing block equals the pose square root obtained by QR and verifies $`R_p^\top d_p=g`$.
-
-### Why a smaller system can cost more to solve
-
-Eliminating $`\ell_1`$ removes one landmark but creates a new connection between $`p_1`$ and $`p_3`$. A landmark seen from many poses can create connections between every pair of those poses. This **fill-in** makes the remaining matrix denser and can increase the work needed to store and update it.
-
+The smaller matrix has fewer occupied blocks overall, but a much larger fraction of its grid is filled. As the map grows, a fully coupled map needs a block for every landmark pair. [Chapter 3](../03_sparse_linear_algebra/) asks why keeping the whole trajectory can help us avoid that cost.
 
 ## Run the computation
 
@@ -350,8 +343,8 @@ After [building](../README.md#run-the-experiments), follow the same correction t
 | [`./build/dense`](examples/dense.cpp) | From the candidate state through [linearization](../common/problem.hpp) to $`A,b,\Lambda,\eta`$. |
 | [`./build/elimination`](examples/elimination.cpp) | From the first symmetric elimination step to $`R,y`$ and the state update. |
 | [`./build/qr`](examples/qr.cpp) | From Householder reflections, Gram–Schmidt and Givens rotations to the same $`R,d`$. |
-| [`./build/schur`](examples/schur.cpp) | From the joint Gaussian to a conditional landmark PDF and a marginal pose PDF. |
-| [`./build/reduction`](examples/reduction.cpp) | Verify the marginal after each elimination and compare block updates across orderings. |
+| [`./build/schur`](examples/schur.cpp) | Marginalize the previous poses and check the covariance of the current pose and map. |
+| [`./build/reduction`](examples/reduction.cpp) | Compute the marginal square root by QR and verify the retained corrections. |
 
 ## Reading
 

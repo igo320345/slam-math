@@ -1,0 +1,106 @@
+#include "column_order.hpp"
+#include "column_tree.hpp"
+#include <filesystem>
+
+// A fresh mark set for each target column. Its diagonal is the stopping point.
+MatrixXd elimination_reach(const MatrixXd& input, const Parents& parent, std::ofstream& trace) {
+    const int n = input.cols();
+    MatrixXd predicted = MatrixXd::Identity(n,n);
+    for (int j = 0; j < n; ++j) {
+        for (int seed = 0; seed < j; ++seed) {
+            if (!input(seed,j)) continue;
+            if (trace.is_open()) trace << "seed\t" << j << '\t' << seed << '\n';
+            int row = seed;
+            while (!predicted(row,j)) {
+                predicted(row,j) = 1;
+                if (trace.is_open()) trace << "visit\t" << j << '\t' << row << '\n';
+                row = parent[row];
+                check(row >= 0 && row <= j, "parent path must reach the target column");
+            }
+            if (trace.is_open()) trace << "stop\t" << j << '\t' << row << '\n';
+        }
+    }
+    return predicted;
+}
+
+// Parent indices increase in factorization order, so visit parents first.
+void draw_tree(Plot& plot, int center, const Parents& parent, const figures::Blocks& labels) {
+    const int n = parent.size();
+    std::vector<int> depth(n), count(n), slot(n), x(n), y(n);
+    for (int i = n-1; i >= 0; --i) {
+        if (parent[i] >= 0) depth[i] = depth[parent[i]] + 1;
+        ++count[depth[i]];
+    }
+    for (int i = 0; i < n; ++i) {
+        const int level = depth[i];
+        x[i] = center + 42 * (2 * slot[level]++ - count[level] + 1);
+        y[i] = 396 + 31 * level;
+    }
+    for (int i = 0; i < n; ++i) {
+        const int p = parent[i];
+        if (p >= 0) plot.line(x[i], y[i], x[p], y[p], ink, 1.5);
+    }
+    for (int i = 0; i < n; ++i) {
+        const auto color = blue;
+        plot.dot(x[i], y[i], 12, color);
+        plot.dot(x[i], y[i], 10.8, "#000000");
+        plot.text(x[i], y[i]+4, labels[i].label, "middle", color, 15);
+    }
+}
+
+int main(int argc, char** argv) {
+    using namespace figures;
+    const Problem data;
+    Plot plot(argc, argv, 1260);
+    std::ofstream trace;
+    if (argc > 1) {
+        trace.exceptions(std::ios::failbit | std::ios::badbit);
+        trace.open(std::filesystem::path(argv[1]).replace_extension(".tsv"));
+    }
+    for (bool colamd : {false, true}) {
+        const BlockOrder order = column_order(data.A, colamd);
+        const MatrixXd A = data.A * order.P.transpose();
+        const MatrixXd information = A.transpose()*A;
+        const MatrixXd input = pattern(information, order.labels, order.labels);
+        const Parents parent = information_tree(input);
+        if (trace.is_open()) {
+            trace << "order\t" << (colamd ? "Block COLAMD" : "Landmarks first") << '\n';
+            for (int i = 0; i < input.rows(); ++i) {
+                trace << "node\t" << order.labels[i].label << '\t' << parent[i] << '\n';
+                for (int j = 0; j < input.cols(); ++j)
+                    if (input(i,j)) trace << "input\t" << i << '\t' << j << '\n';
+            }
+        }
+        const MatrixXd predicted = elimination_reach(input, parent, trace);
+
+        // Only now compute the numerical factor and compare its block pattern.
+        const MatrixXd R = information.llt().matrixU();
+        const MatrixXd actual = pattern(R, order.labels, order.labels);
+        check(predicted.isApprox(actual), "symbolic and numerical patterns in this example");
+        const std::string name = colamd ? "(b)   Block COLAMD" : "(a)   Landmarks first";
+        std::cout << name << " | predicted R blocks: " << predicted.sum() << '\n';
+        for (int i = 0; i < actual.rows(); ++i) {
+            int first = -1;
+            for (int j = i+1; j < actual.cols(); ++j)
+                if (actual(i,j)) { first = j; break; }
+            check(first == parent[i], "parent is first structural block after diagonal");
+            std::cout << order.labels[i].label << " -> "
+                      << (first == -1 ? "root" : order.labels[first].label) << '\n';
+        }
+        if (argc > 1) {
+            const int left = colamd ? 414 : 38;
+            // Input and prediction already contain one entry per variable block.
+            Blocks labels = order.labels;
+            for (auto& block : labels) block.size = 1;
+            panel(plot, left, name + " Λ", input, labels, labels);
+            plot.text(left+166,365,"Elimination tree","middle",ink,18);
+            draw_tree(plot, left+166, parent, labels);
+            panel(plot, left, "Predicted R", predicted, labels, labels, "",
+                  input, Highlight::NewBlocks, 19, 17, 890);
+            const int fill = (predicted-input).cwiseMax(0).sum();
+            plot.text(left+166,1244,std::to_string(int(predicted.sum())) + " blocks, "
+                      + std::to_string(fill) + " fill blocks");
+        }
+    }
+    plot.finish();
+}

@@ -1,10 +1,12 @@
 # 3 · Sparse linear algebra
 
-[Chapter 2](../02_numerical_linear_algebra/) gave us two ways to compute the triangular factor $`R`$. Both start from sparse matrices. What determines how much of that sparsity survives in $`R`$?
+In **smoothing and mapping (SAM)** we estimate the entire trajectory and the map jointly. Why keep the previous poses when we only need the current pose and map?
+
+Look back at [§2.6, Figure 4](../02_numerical_linear_algebra/README.md#26--marginalizing-the-previous-poses). With the trajectory in the state, the two bearings from $`p_3`$ each connect one landmark to that pose. After marginalization, a new block connects the landmarks directly. Across the trajectory, these new blocks fill the entire map information matrix in our example.
 
 ## 3.1 · Sparsity of the Jacobian and information matrix
 
-In **smoothing and mapping (SAM)** we estimate the entire trajectory and the map jointly. At a fixed linearization point we solve the problem from Chapter 2,
+Return to the full problem from Chapter 2. At a fixed linearization point we solve
 
 ```math
 \delta^\star=\arg\min_\delta\|A\delta-b\|_2^2,\qquad
@@ -90,16 +92,77 @@ Finding a minimum-fill ordering is NP-hard. The **column approximate minimum deg
 Chapter 2 gave two routes to the same $`R_P`$. With full column rank and positive diagonal signs, both give the same triangular factor for a fixed order.
 
 - **Sparse Cholesky** factors $`\Lambda_P=LL^\top`$ and uses $`R_P=L^\top`$.
-- **Sparse QR** works directly on $`A_P`$. Its thin factorization $`A_P=Q_PR_P`$ gives $`A_P^\top A_P=R_P^\top R_P`$ because $`Q_P^\top Q_P=I`$.
+- **Sparse QR** works directly on $`A_P`$. Its reduced QR factorization $`A_P=Q_PR_P`$ gives $`A_P^\top A_P=R_P^\top R_P`$ because $`Q_P^\top Q_P=I`$.
 
 ### Why does sparsity save work?
 
 Look at the row for $`p_1`$ in Figure 3(a). During back substitution, the corrections for $`p_2`$ and $`p_3`$ are already known. To solve for the correction at $`p_1`$, we only need the two blocks to the right of the diagonal.
 
-- **Memory.** A dense triangular array reserves space for every block to the right of the diagonal. A sparse solver can store just the occupied blocks and their positions.
-- **Computation.** A dense solve multiplies across the whole row. A sparse solve can skip the blank positions. Here it uses two block products, even though the trajectory extends to $`p_{11}`$.
+Let $`n`$ be the number of scalar unknowns and $`c_i`$ the number of stored entries in scalar row $`i`$ of $`R_P`$, including the diagonal. The figures group these entries into pose and landmark blocks.
 
-The orange block at $`(p_1,p_3)`$ is one extra product caused by fill. During factorization, new blocks can also contribute to later updates. Keeping $`R_P`$ sparse saves work both when building the factor and when solving with it.
+| Cost | Dense triangular factor | Sparse triangular factor |
+|---|---|---|
+| Store $`R_P`$ | $`O(n^2)`$ | $`O(\sum_i c_i)`$ |
+| Solve $`R_P u=d`$ by back substitution | $`O(n^2)`$ | $`O(\sum_i c_i)`$ |
+| Compute $`R_P`$ by Cholesky from $`\Lambda_P`$ | $`O(n^3)`$ | $`O(\sum_i c_i^2)`$ |
+
+Back substitution visits each stored entry once. Cholesky does more work because each row updates **pairs** of entries among its active columns. If each row of the factor has at most $`w`$ stored entries, storage and back substitution take $`O(nw)`$, and Cholesky takes $`O(nw^2)`$. If $`w`$ stays bounded as the trajectory grows, all three costs grow at most linearly with $`n`$.
+
+This is where ordering matters. The orange block at $`(p_1,p_3)`$ in Figure 3(a) adds entries to the pose rows and an extra block product during back substitution. The same problem in Figure 3(b) avoids that fill.
+
+### Symbolic analysis and the elimination tree
+
+Fix the variable order and take the block pattern of the information matrix $`\Lambda_P=P\Lambda P^\top`$. Which blocks will its upper triangular Cholesky factor $`R_P`$ need? **Symbolic analysis** answers this in two steps.
+
+#### 1. Construct the elimination tree from the information matrix
+
+Let `S[i, j]` be true when block $`(i,j)`$ is structurally occupied in the ordered information matrix. The block columns are numbered from 1 to `n` in factorization order.
+
+```text
+EliminationTree(S):
+    parent[1..n] ← NONE
+    for j = 1 to n:
+        for each i < j with S[i, j]:
+            root ← i
+            while parent[root] ≠ NONE:
+                root ← parent[root]
+            if root ≠ j:
+                parent[root] ← j
+    return parent
+```
+
+For example, consider column $`p_3`$ in landmark-first order. Its earlier occupied rows are $`\ell_1,\ell_2,p_2`$. By this step $`\ell_1`$ already belongs to the branch $`\ell_1\to p_1\to p_2`$, and $`\ell_2`$ is a separate root. The two new parent links are $`p_2\to p_3`$ and $`\ell_2\to p_3`$.
+
+#### 2. Predict one column of the square root with elimination reach
+
+```text
+EliminationReach(S, parent, j):
+    marked ← {j}                       # include the diagonal
+    for each i < j with S[i, j]:
+        row ← i
+        while row ∉ marked:
+            add row to marked
+            row ← parent[row]
+    return marked
+
+parent ← EliminationTree(S)
+for j = 1 to n:
+    rows[j] ← EliminationReach(S, parent, j)
+    fill[j] ← {i in rows[j] where S[i, j] is false}
+```
+
+Each call starts with fresh marks. The returned rows are the predicted block positions in column $`j`$ of $`R_P`$.
+
+For $`p_3`$, the path from $`\ell_1`$ visits $`p_1`$ before it reaches $`p_2`$. This predicts the new block $`(p_1,p_3)`$. The path starting at $`p_2`$ stops immediately because that row is already marked.
+
+<video controls playsinline preload="metadata" width="100%" src="figures/etree.mp4" aria-label="Elimination reach under landmark-first and block COLAMD orderings"></video>
+
+[▶ Open Figure 4 · Elimination reach (MP4)](figures/etree.mp4)
+
+**Figure 4.** Follow column $`p_3`$ from the information matrix through the elimination tree to the predicted square root. Orange marks fill. Across all columns, landmark-first ordering creates five fill blocks and block COLAMD creates zero.
+
+[etree.cpp](examples/etree.cpp) checks these structural predictions against numerical Cholesky for the running example. In general, a structurally occupied block can evaluate to zero through cancellation.
+
 
 ### Which Eigen solver fits the problem?
 
@@ -122,11 +185,12 @@ After [building](../README.md#run-the-experiments), run the examples from the re
 |---|---|
 | [`./build/permutation`](examples/permutation.cpp) | Compare nonzero block counts in the two Jacobians and information matrices. |
 | [`./build/sparse`](examples/sparse.cpp) | Compare fill in the triangular factors and verify that the solutions agree. |
+| [`./build/etree`](examples/etree.cpp) | Trace parent links and verify the predicted block pattern for both orderings. |
 
 ## Reading
 
 - *SLAM Handbook*, Chapter 1, §1.5.3, Figure 1.9. Compare the triangular factors for two column orders.
 - Dellaert and Kaess, *Factor Graphs for Robot Perception*, Chapter 3.
-- Davis, Rajamanickam and Sid-Lakhdar, *A Survey of Direct Methods for Sparse Linear Systems*, §§5, 7 and 8.
+- Davis, Rajamanickam and Sid-Lakhdar, *A Survey of Direct Methods for Sparse Linear Systems*, §§4.1–4.3 on symbolic analysis, §5.2 on sparse Cholesky, §7.1 on symbolic QR and §8 on ordering.
 
 [Full bibliography](../docs/references.md) · [Next chapter — probabilistic graphical models](../04_probabilistic_graphical_models/)

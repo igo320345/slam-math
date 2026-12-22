@@ -14,7 +14,7 @@
 
 - *SLAM Handbook*, Chapter 1, §1.5, especially §1.5.3 and Figure 1.9.
 - Frank Dellaert and Michael Kaess. *Factor Graphs for Robot Perception*, Chapter 3.
-- Timothy A. Davis, Sivasankaran Rajamanickam and Wissam M. Sid-Lakhdar. *A Survey of Direct Methods for Sparse Linear Systems*, §§4.2, 5, 7 and 8.
+- Timothy A. Davis, Sivasankaran Rajamanickam and Wissam M. Sid-Lakhdar. *A Survey of Direct Methods for Sparse Linear Systems*, §§4, 5, 7 and 8.
 - Frank Dellaert and Michael Kaess. *Square Root SAM: Simultaneous Localization and Mapping via Square Root Information Smoothing*.
 
 ## 4 · Probabilistic graphical models

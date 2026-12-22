@@ -91,6 +91,6 @@ p(u)=\prod_j p(u_j\mid s_j).
 
 Draw an arrow from each variable in $`s_j`$ to $`u_j`$. Every arrow points from a later variable to an earlier one, so cycles are impossible. This directed representation of the conditional densities is a **Bayes net**.
 
-The **elimination tree** records a smaller set of dependencies for the factorization. The parent of $`u_j`$ is the first variable in $`s_j`$ to be eliminated. A variable with an empty separator is a root. For landmark-first elimination, all three observing poses are parents of $`\ell_1`$ in the Bayes net. Only $`p_1`$ is its parent in the elimination tree.
+The [elimination tree from §3.3](../03_sparse_linear_algebra/README.md#symbolic-analysis-and-the-elimination-tree) can now be read from the separators. The parent of $`u_j`$ is the first variable in $`s_j`$ to be eliminated. A variable with an empty separator is a root. For landmark-first elimination, all three observing poses are parents of $`\ell_1`$ in the Bayes net. Only $`p_1`$ is its parent in the elimination tree.
 
 **Reading.** Koller and Friedman, *Probabilistic Graphical Models*, Parts I–II. Dellaert and Kaess, *Factor Graphs for Robot Perception*, Chapters 2–3. Continue to [cliques and trees](../05_graph_theory/).

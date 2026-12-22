@@ -79,6 +79,11 @@ def render(source, dest, animate):
             raise
         raise SystemExit("Install Manim in the active environment with python3 -m pip install -r visuals/requirements.txt") from exc
 
+    if animate and source.stem == "etree":
+        from etree_movie import render_movie
+        render_movie(source, dest, formula)
+        return
+
     width, height, items = geometry(source)
     scale = 1/54
     def point(x, y):

@@ -2,13 +2,13 @@
 #include "triangular.hpp"
 #include "panels.hpp"
 
-// §2.4. Modified Gram-Schmidt constructs the thin Q one column at a time.
-struct ThinQR {
+// §2.4. Modified Gram-Schmidt constructs the reduced Q factor one column at a time.
+struct ReducedQR {
     MatrixXd Q;
     MatrixXd R;
 };
 
-ThinQR gram_schmidt(const MatrixXd& A) {
+ReducedQR gram_schmidt(const MatrixXd& A) {
     const int n = A.cols();
     MatrixXd Q = A;
     MatrixXd R = MatrixXd::Zero(n,n);
@@ -65,7 +65,7 @@ int main(int argc, char** argv) {
     const auto [Q,R] = gram_schmidt(A);
     const VectorXd d = Q.transpose() * b;
     const VectorXd delta = back_substitute(R,d);
-    check((Q * R).isApprox(A), "thin QR reconstruction");
+    check((Q * R).isApprox(A), "reduced QR reconstruction");
     check((Q.transpose() * Q).isApprox(MatrixXd::Identity(n,n)), "orthogonality");
     check(delta.isApprox(data.solve()), "QR correction");
 
@@ -100,7 +100,7 @@ int main(int argc, char** argv) {
     const MatrixXd L = (A.transpose() * A).llt().matrixL();
     check(R.isApprox(L.transpose()), "QR and Cholesky factors");
     check((R.transpose() * d).isApprox(A.transpose() * b), "information vector");
-    std::cout << "Q (thin)\n" << Q << "\nR\n" << R << "\nd = " << d.transpose()
+    std::cout << "Q (reduced)\n" << Q << "\nR\n" << R << "\nd = " << d.transpose()
               << "\nCorrection " << delta.transpose() << '\n';
 
     if (argc > 1) {

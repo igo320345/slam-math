@@ -27,8 +27,8 @@ Run `./build/bayes`, `./build/gaussian`, `./build/probability` and `./build/matr
 - Symmetric Gaussian elimination, Cholesky factorization, forward and back substitution
 - QR factorization by Householder reflections, modified Gram–Schmidt and Givens rotations
 - Square-root information, Gaussian conditionals and the state update
-- Schur complement, joint PDF factorization and landmark marginalization
-- Elimination and fill-in, and when retaining landmarks reduces computation
+- Schur complement, joint PDF factorization and marginalization of previous poses
+- Fill-in in the current pose and map after marginalizing the pose history
 
 Run `./build/dense`, `./build/elimination`, `./build/qr`, `./build/schur` and `./build/reduction` from the repository root.
 
@@ -39,9 +39,10 @@ Run `./build/dense`, `./build/elimination`, `./build/qr`, `./build/schur` and `.
 - How variable order affects fill-in during square root factorization
 - Landmark-first and block COLAMD orderings
 - Sparse Cholesky and sparse QR
+- Symbolic analysis, elimination trees and fill prediction
 - How sparsity saves memory and computation
 
-Run `./build/permutation` and `./build/sparse` from the repository root.
+Run `./build/permutation`, `./build/sparse` and `./build/etree` from the repository root.
 
 ### [4 · Probabilistic graphical models](04_probabilistic_graphical_models/)
 

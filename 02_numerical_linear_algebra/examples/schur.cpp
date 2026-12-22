@@ -1,43 +1,36 @@
-#include "linearize.hpp"
+#include "pose_history.hpp"
 
-int main() {
-    constexpr int np = slam::poses, nl = slam::landmarks;
+// Marginalize the previous poses at the current linearization point.
+int main(int argc, char** argv) {
+    using namespace history;
     const Problem data;
-    const VectorXd q0 = initial_state();
-    const auto [A,b] = linearize(q0);
-    const MatrixXd Lambda = A.transpose() * A;
-    const VectorXd eta = A.transpose() * b;
+    const MatrixXd A_r = keep_columns(data.A);
+    const MatrixXd A_h = data.A.middleCols(slam::landmarks, past);
 
-    // §2.6. Partition the information form in the order (landmarks, poses).
-    const MatrixXd Lambda_pp = Lambda.bottomRightCorner(np,np);
-    const MatrixXd Lambda_pl = Lambda.bottomLeftCorner(np,nl);
-    const MatrixXd Lambda_ll = Lambda.topLeftCorner(nl,nl);
-    const VectorXd eta_p = eta.tail(np);
-    const VectorXd eta_l = eta.head(nl);
+    // r = (landmarks, current pose), h = previous poses.
+    const MatrixXd Lambda_rr = A_r.transpose() * A_r;
+    const MatrixXd Lambda_hr = A_h.transpose() * A_r;
+    const MatrixXd Lambda_hh = A_h.transpose() * A_h;
+    const VectorXd eta_r = A_r.transpose() * data.b;
+    const VectorXd eta_h = A_h.transpose() * data.b;
 
-    // Complete the square in l. The conditional mean is h - K delta_p.
-    const auto landmark_factor = Lambda_ll.llt();
-    const MatrixXd K = landmark_factor.solve(Lambda_pl.transpose());
-    const VectorXd h = landmark_factor.solve(eta_l);
+    // The conditional mean of h given r is a - K r.
+    const auto factor = Lambda_hh.llt();
+    const VectorXd a = factor.solve(eta_h);
+    const MatrixXd K = factor.solve(Lambda_hr);
+    const MatrixXd S = Lambda_rr - Lambda_hr.transpose() * K;
+    const VectorXd g = eta_r - Lambda_hr.transpose() * a;
 
-    // Integrating out l changes both information parameters.
-    const MatrixXd S = Lambda_pp - Lambda_pl * K;
-    const VectorXd g = eta_p - Lambda_pl * h;
-    const VectorXd delta_p = S.llt().solve(g);
-    const VectorXd delta_l = h - K * delta_p;
-    std::cout << "Marginal pose information\n" << S << "\ng = " << g.transpose()
-              << "\ndelta_p = " << delta_p.transpose() << "\ndelta_l = " << delta_l.transpose() << '\n';
+    const VectorXd r = S.llt().solve(g);
+    const VectorXd h = a - K * r;
+    VectorXd delta(slam::variables);
+    delta << r.head(slam::landmarks), h, r.tail(3);
+    check(delta.isApprox(data.solve()), "recover full correction");
+    const MatrixXd covariance = data.Lambda().inverse();
+    check(S.inverse().isApprox(keep_square(covariance)), "marginal covariance");
 
-    // QR on the landmark columns separates their span from its orthogonal complement.
-    const auto qr = A.leftCols(nl).householderQr();
-    const MatrixXd projected = qr.householderQ().adjoint() * A.rightCols(np);
-    const VectorXd rhs = qr.householderQ().adjoint() * b;
-    const auto B = projected.bottomRows(A.rows()-nl);
-    check((B.transpose() * B).isApprox(S), "marginal precision from QR");
-    check((B.transpose() * rhs.tail(B.rows())).isApprox(g), "marginal vector from QR");
-
-    const VectorXd full = data.solve();
-    check(delta_p.isApprox(full.tail(np)) && delta_l.isApprox(full.head(nl)), "conditional recovery");
-    const MatrixXd Sigma = Lambda.inverse();
-    check(S.inverse().isApprox(Sigma.bottomRightCorner(np,np)), "pose marginal covariance");
+    const auto labels = kept_labels();
+    const auto support = figures::pattern(S, labels, labels);
+    check(support.minCoeff() == 1, "all retained pairs are coupled in this example");
+    compare(argc, argv, data.Lambda(), S);
 }

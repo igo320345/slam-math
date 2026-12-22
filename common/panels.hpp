@@ -72,7 +72,7 @@ enum class Highlight { Changed, NewBlocks };
 inline void panel(Plot& plot, int left, std::string title, const MatrixXd& matrix,
                   const Blocks& rows, Blocks cols, std::string rhs = "",
                   const MatrixXd& compare = {}, Highlight mode = Highlight::Changed,
-                  int w = 19, int h = 0) {
+                  int w = 19, int h = 0, int top = 0) {
     if (!rhs.empty()) cols.push_back({rhs,1});
     const MatrixXd support = pattern(matrix,rows,cols);
     const bool highlight = compare.size() != 0;
@@ -86,9 +86,9 @@ inline void panel(Plot& plot, int left, std::string title, const MatrixXd& matri
 
     if (h == 0) h = rows.size()>20 ? 16 : 17;
     const int x = left+174-w*int(cols.size())/2;
-    const int y = 62;
+    const int y = top + 62;
     const int right = x+w*cols.size(), bottom = y+h*rows.size();
-    plot.text(left+166,23,title,"middle",ink,18);
+    plot.text(left+166,top+23,title,"middle",ink,18);
     for (int i=0; i<=rows.size(); ++i) {
         const int v = y+h*i;
         plot.line(x,v,right,v,"#444444",0.6);
