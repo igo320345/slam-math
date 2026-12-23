@@ -135,6 +135,8 @@ For example, consider column $`p_3`$ in landmark-first order. Its earlier occupi
 
 #### 2. Predict one column of the square root with elimination reach
 
+This is the symbolic step of **up-looking Cholesky factorization** (Davis et al., §5.2). The reference uses the lower triangular factor $`L=R_P^\top`$, so predicting column $`j`$ of $`R_P`$ is equivalent to predicting row $`j`$ of $`L`$ from earlier rows.
+
 ```text
 EliminationReach(S, parent, j):
     marked ← {j}                       # include the diagonal
@@ -155,9 +157,9 @@ Each call starts with fresh marks. The returned rows are the predicted block pos
 
 For $`p_3`$, the path from $`\ell_1`$ visits $`p_1`$ before it reaches $`p_2`$. This predicts the new block $`(p_1,p_3)`$. The path starting at $`p_2`$ stops immediately because that row is already marked.
 
-<video controls playsinline preload="metadata" width="100%" src="figures/etree.mp4" aria-label="Elimination reach under landmark-first and block COLAMD orderings"></video>
+![Figure 4. Elimination reach follows the tree and predicts fill under both variable orderings.](figures/etree.gif)
 
-[▶ Open Figure 4 · Elimination reach (MP4)](figures/etree.mp4)
+[Open the MP4](figures/etree.mp4) for playback, pause and seeking.
 
 **Figure 4.** Follow column $`p_3`$ from the information matrix through the elimination tree to the predicted square root. Orange marks fill. Across all columns, landmark-first ordering creates five fill blocks and block COLAMD creates zero.
 
