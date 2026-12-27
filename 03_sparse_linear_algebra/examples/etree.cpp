@@ -2,7 +2,8 @@
 #include "column_tree.hpp"
 #include <filesystem>
 
-// A fresh mark set for each target column. Its diagonal is the stopping point.
+// Column j starts with only its diagonal marked. Each path stops at the first
+// marked row, which can belong to a path already visited in this column.
 MatrixXd elimination_reach(const MatrixXd& input, const Parents& parent, std::ofstream& trace) {
     const int block_count = input.cols();
     MatrixXd predicted = MatrixXd::Identity(block_count, block_count);
@@ -122,6 +123,8 @@ int main(int argc, char** argv) {
         const BlockOrder order = column_order(data.A, colamd);
         const MatrixXd A = data.A * order.P.transpose();
         const MatrixXd information = A.transpose() * A;
+        // Use the observed block pattern as the input graph for this example.
+        // The tree and reach algorithm use only that graph to predict possible entries of R.
         const MatrixXd input = pattern(information, order.labels, order.labels);
         const Parents parent = information_tree(input);
         write_tree(trace, colamd, order.labels, input, parent);

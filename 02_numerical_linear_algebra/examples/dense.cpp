@@ -5,7 +5,7 @@ int main(int argc, char** argv) {
     const VectorXd x0 = initial_state();
     const auto [A, b] = linearize(x0);
 
-    // b = whitened measurement minus prediction, so its derivative is -A.
+    // Since b(x) whitens z - h(x), its derivative is -A. Reverse the difference to check A.
     const double step = 1e-6;
     for (int j = 0; j < A.cols(); ++j) {
         const VectorXd dx = step * VectorXd::Unit(A.cols(), j);

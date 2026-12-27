@@ -36,7 +36,7 @@ int main(int argc, char** argv) {
             }
         }
         check(R.isApprox(qr_R), "same square root for a fixed order");
-        // Count each upper-triangular block once, in this order's coordinates.
+        // Count numerical fill where R has a nonzero block above the diagonal and Lambda has zero.
         const MatrixXd Lambda(permuted);
         const MatrixXd input = pattern(Lambda, order.labels, order.labels);
         const MatrixXd root = pattern(R, order.labels, order.labels);

@@ -4,14 +4,14 @@
 
 int main(int argc, char** argv) {
     using namespace first_step;
-    // §1.3. The first block s is the horizontal component of p1.
+    // In §1.3 the generic variable x is s, the horizontal coordinate of p1.
     const double mu_x = prior_mean;
     const double mu_y = prior_mean;
     const double y = observation;
     Eigen::Matrix2d Sigma;
     Sigma << prior_variance, prior_variance, prior_variance, prior_variance + measurement_variance;
 
-    // Conditioning in covariance form: the Schur complement gives Var(x | y).
+    // The Schur complement of Sigma_yy gives Var(s | y).
     const double K = Sigma(0, 1) / Sigma(1, 1);
     const double conditional_mean = mu_x + K * (y - mu_y);
     const double conditional_variance = Sigma(0, 0) - K * Sigma(1, 0);
@@ -25,7 +25,8 @@ int main(int argc, char** argv) {
     const Eigen::Vector2d eta = Lambda * mu;
     std::cout << "Information matrix\n" << Lambda << "\nInformation vector\n" << eta << '\n';
 
-    // Integrate out x. Both the precision and the information vector change.
+    // Integrate out s to obtain p(y). The marginal precision differs from Lambda_yy.
+    // The joint means are zero here, so the information vector stays zero.
     const double Lambda_xx = Lambda(0, 0);
     const double Lambda_xy = Lambda(0, 1);
     const double Lambda_yx = Lambda(1, 0);

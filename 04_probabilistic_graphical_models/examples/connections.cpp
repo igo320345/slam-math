@@ -1,6 +1,7 @@
 #include "panels.hpp"
 
-// Extract the same four variables on both sides of the diagram.
+// The principal information submatrix gives the conditional precision of
+// the first landmark and poses p1–p3 given all other corrections.
 int main(int argc, char** argv) {
     using namespace figures;
     const Problem data;

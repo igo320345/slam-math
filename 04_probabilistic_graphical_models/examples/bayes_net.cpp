@@ -60,7 +60,8 @@ MatrixXd eliminate_by_qr(const Problem& data) {
             }
         }
 
-        // Save the conditional and pass the bottom rows to later steps.
+        // The top rows encode the conditional. The bottom rows encode the separator
+        // factor, which joins the untouched rows for the next elimination step.
         const int bottom = stack.rows() - width;
         MatrixXd next = MatrixXd::Zero(bottom + untouched.size(), n + 1);
         for (int j = 0; j < stack.cols(); ++j) {

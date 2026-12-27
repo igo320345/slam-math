@@ -7,7 +7,7 @@ int main(int argc, char** argv) {
     const MatrixXd A_h = data.A.middleCols(slam::landmarks, past);
     const MatrixXd A_r = keep_columns(data.A);
 
-    // Rotate the rows so that the bottom equations no longer contain past poses.
+    // Apply the Householder reflections from A_h to [A_r | b]. The bottom rows depend only on r.
     const auto qr = A_h.householderQr();
     const MatrixXd rotated = qr.householderQ().adjoint() * A_r;
     const VectorXd rhs = qr.householderQ().adjoint() * data.b;

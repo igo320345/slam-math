@@ -16,8 +16,8 @@ inline void check(bool ok, const char* message) {
     }
 }
 
-// Extended graph based on SLAM Handbook, Chapter 1, Figs. 1.1–1.3. Numerical values are
-// illustrative. The planar pose chart is (px, py, theta). Bearings are in the world frame.
+// The graph extends Figures 1.1–1.3 of the SLAM Handbook with illustrative measurements.
+// Poses use (px, py, theta) and bearings are measured in the world frame.
 namespace slam {
 constexpr int pose_count = 11, landmark_count = 5;
 constexpr int poses = 3 * pose_count, landmarks = 2 * landmark_count;
@@ -84,12 +84,14 @@ struct LinearSystem {
     VectorXd b;
 };
 
-// One row per scalar component. Whiten both the Jacobian and prediction error.
+// Each scalar residual contributes one row to A and b. For diagonal covariances,
+// whitening divides the prediction Jacobian and the prediction error by the same sigma.
 inline LinearSystem linearize(const VectorXd& x) {
     MatrixXd A = MatrixXd::Zero(rows, variables);
     VectorXd b(rows);
 
-    // Prior on p1 and the independent absolute pose measurement z1.
+    // The prior on p1 and the likelihood of z1 contribute separate rows.
+    // Both use pose_sigma here because we chose equal standard deviations.
     for (int j = 0; j < 3; ++j) {
         const int col = pose_offset(0) + j;
         A(col, col) = A(variables + j, col) = 1 / pose_sigma(j);

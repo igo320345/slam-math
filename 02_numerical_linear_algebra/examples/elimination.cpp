@@ -2,7 +2,7 @@
 #include "triangular.hpp"
 #include "panels.hpp"
 
-// Eliminate one variable at a time from the symmetric positive definite system.
+// Each Cholesky step eliminates one scalar coordinate of the correction.
 // At each step the remaining block is a Schur complement.
 MatrixXd cholesky(MatrixXd remaining) {
     const int n = remaining.rows();
@@ -58,7 +58,7 @@ int main(int argc, char** argv) {
     check((R.transpose() * y).isApprox(eta), "transformed right-hand side");
     check(delta.isApprox(data.solve()), "Cholesky and QR give the same linearized correction");
 
-    // Local uncertainty of the horizontal odometry displacement.
+    // For w selecting p2x - p1x, the local variance is wᵀ Lambda⁻¹ w = ||R⁻ᵀ w||².
     VectorXd w = VectorXd::Zero(A.cols());
     w(slam::pose_offset(0)) = -1;
     w(slam::pose_offset(1)) = 1;

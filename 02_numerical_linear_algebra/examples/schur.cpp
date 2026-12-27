@@ -7,7 +7,7 @@ int main(int argc, char** argv) {
     const MatrixXd A_r = keep_columns(data.A);
     const MatrixXd A_h = data.A.middleCols(slam::landmarks, past);
 
-    // r = (landmarks, current pose), h = previous poses.
+    // r contains landmark and current pose corrections. h contains past pose corrections.
     const MatrixXd Lambda_rr = A_r.transpose() * A_r;
     const MatrixXd Lambda_hr = A_h.transpose() * A_r;
     const MatrixXd Lambda_hh = A_h.transpose() * A_h;

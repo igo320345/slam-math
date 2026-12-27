@@ -6,11 +6,13 @@ int main(int argc, char** argv) {
     const MatrixXd Lambda = data.Lambda();
     const VectorXd eta = data.eta();
 
-    // p(delta_l | delta_p) has mean h - K delta_p.
+    // Given the pose corrections and measurements, the landmark corrections
+    // have conditional mean h - K * delta_p.
     const MatrixXd B = Lambda.bottomLeftCorner(np, nl);
     const auto D = Lambda.topLeftCorner(nl, nl).llt();
     const MatrixXd K = D.solve(B.transpose());
     const VectorXd h = D.solve(eta.head(nl));
+    // Marginalizing the landmarks gives the pose system S * delta_p = g.
     const MatrixXd S = Lambda.bottomRightCorner(np, np) - B * K;
     const VectorXd g = eta.tail(np) - B * h;
     const VectorXd poses = S.llt().solve(g);

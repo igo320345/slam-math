@@ -64,7 +64,8 @@ inline int dimension(const Blocks& blocks) {
     return n;
 }
 
-// The diagram records the support of entire blocks, not individual coordinates.
+// A block counts as numerically nonzero if any entry exceeds 1e-10 in magnitude.
+// Cancellation can leave a structurally occupied block below this threshold.
 inline MatrixXd pattern(const MatrixXd& matrix, const Blocks& rows, const Blocks& cols) {
     check(dimension(rows) == matrix.rows() && dimension(cols) == matrix.cols(), "block dimensions");
     MatrixXd support(rows.size(), cols.size());
