@@ -19,9 +19,9 @@
 
 ## 4 · Probabilistic graphical models
 
-- *SLAM Handbook*, Chapter 1, §1.6.
+- *SLAM Handbook*, Chapter 1, §§1.5–1.6.
+- Frank Dellaert and Michael Kaess. *Factor Graphs for Robot Perception*, §§3.2–3.4.
 - Daphne Koller and Nir Friedman. *Probabilistic Graphical Models: Principles and Techniques*.
-- Frank Dellaert and Michael Kaess. *Factor Graphs for Robot Perception*.
 - Frank Dellaert. *Factor Graphs and GTSAM: A Hands-on Introduction*.
 
 ## 5 · Graph theory

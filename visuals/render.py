@@ -22,6 +22,8 @@ def formula(label):
         return SYMBOLS.get(name, name) + "_{" + index + "}"
     if label in ("b", "d", "g", "y", "p(s)", "p(s | y)"):
         return label.replace("|", r"\mid")
+    if label == "tau":
+        return r"\tau"
     if label in SYMBOLS:
         return SYMBOLS[label]
     if re.fullmatch(r"-?\d+(\.\d+)?", label):
@@ -78,6 +80,12 @@ def render(source, dest, animate):
         if exc.name != "manim":
             raise
         raise SystemExit("Install Manim in the active environment with python3 -m pip install -r visuals/requirements.txt") from exc
+
+    if animate and source.stem == "bayes_net":
+        import bayes_movie, qr_movie
+        bayes_movie.render_movie(source, dest, formula)
+        qr_movie.render_movie(source, dest.with_name("sparse_qr.mp4"), formula)
+        return
 
     if animate and source.stem == "etree":
         from etree_movie import render_movie

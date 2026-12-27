@@ -2,6 +2,8 @@
 
 [Source](examples/trees.cpp) · Run `./build/trees`
 
+[Chapter 4](../04_probabilistic_graphical_models/) showed how to predict one step of sparse factorization from the graph. The later neighbors of a vertex identify the blocks that can enter its row of $`R`$. Every missing edge among those neighbors predicts a possible fill block. By repeating this test we can estimate the storage and work for an ordering before computing the factor entries.
+
 ## Why add edges?
 
 To trace one elimination by hand, take the subgraph with odometry $`o_1,o_2`$ and observations $`z_2,z_3,z_5`$. Each vertex represents a pose or landmark.

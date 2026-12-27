@@ -38,17 +38,12 @@ Each chapter combines notes and C++ experiments.
 - Symbolic analysis, elimination trees and fill prediction
 - How sparsity saves memory and computation
 
-### [4 · Probabilistic graphical models](04_probabilistic_graphical_models/) (TODO)
+### [4 · Probabilistic graphical models](04_probabilistic_graphical_models/)
 
-- Bayes nets
-- From the information matrix to an undirected graph
-- Markov random fields
-- Factor graphs
-- Variable elimination, separators and elimination trees
-- Marginalization
-- Gaussian factor graphs
-- Factor graph to linear system conversion
-- Gaussian conditionals
+- Factor graphs, Markov random fields and Bayes nets as representations of the Jacobian, information matrix and square-root information matrix
+- Conditional independence in each graph
+- Variable elimination from a factor graph to a Bayes net
+- Sparse QR, Gaussian conditionals and MAP inference by back substitution
 
 ### [5 · Graph theory](05_graph_theory/) (TODO)
 
