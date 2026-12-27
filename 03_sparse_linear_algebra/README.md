@@ -192,7 +192,7 @@ After [building](../README.md#run-the-experiments), run the examples from the re
 ## Reading
 
 - *SLAM Handbook*, Chapter 1, §1.5.3, Figure 1.9. Compare the triangular factors for two column orders.
-- Dellaert and Kaess, *Factor Graphs for Robot Perception*, Chapter 3.
-- Davis, Rajamanickam and Sid-Lakhdar, *A Survey of Direct Methods for Sparse Linear Systems*, §§4.1–4.3 on symbolic analysis, §5.2 on sparse Cholesky, §7.1 on symbolic QR and §8 on ordering.
+- Dellaert and Kaess, *Factor Graphs for Robot Perception*, §§3.1.2–3.1.3 and 4.1–4.4.
+- Davis, Rajamanickam and Sid-Lakhdar, *A Survey of Direct Methods for Sparse Linear Systems*, §§4.1–4.3 on symbolic analysis, §5.2 on sparse Cholesky, §7.1 on symbolic QR and §§8.4–8.5 on minimum degree orderings.
 
 [Full bibliography](../docs/references.md) · [Next chapter — probabilistic graphical models](../04_probabilistic_graphical_models/)

@@ -84,4 +84,4 @@ Levenberg–Marquardt increases damping after rejecting a step that fails to dec
 
 For selective or fluid relinearization, store a base pose and accumulated tangent offset $`\delta^{(i)}`$ per variable. Solve using $`r+J\delta`$ at the cached bases. When an offset norm exceeds the chosen threshold, absorb it into that base, reset the offset and refresh incident factors. The threshold mixes angular and translation units for this toy experiment. The solve remains dense and the cached approximation can differ from full relinearization.
 
-**Reading.** Solà et al., *A micro Lie theory for state estimation in robotics*, Sections II–III and Appendix C. Grisetti et al., *A Tutorial on Graph-Based SLAM*. Kaess et al., *iSAM* and *iSAM2*. Dellaert and Kaess, *Factor Graphs for Robot Perception*, Chapters 5–6.
+**Reading.** Solà et al., *A micro Lie theory for state estimation in robotics*, Sections II–III and Appendix C. Grisetti et al., *A Tutorial on Graph-Based SLAM*, §§II and IV. Kaess et al., *iSAM*, §§III–IV, and *iSAM2*, §§3.2–3.4 and 4. Dellaert and Kaess, *Factor Graphs for Robot Perception*, §§2.5.2–2.5.3, 5.4 and 6.3.

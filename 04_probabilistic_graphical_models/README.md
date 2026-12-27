@@ -169,7 +169,7 @@ Run [`./build/bayes_net`](examples/bayes_net.cpp) from the repository root. Foll
 
 ## Reading
 
-- *SLAM Handbook*, §§1.5–1.6.
+- *SLAM Handbook*, §§1.5.1–1.5.2 and 1.6.1–1.6.3.
 - Dellaert and Kaess, *Factor Graphs for Robot Perception*, §§3.2–3.4.
 
 [Full bibliography](../docs/references.md) · [Next chapter — graph theory](../05_graph_theory/)

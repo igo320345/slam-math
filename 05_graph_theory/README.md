@@ -26,4 +26,4 @@ Each displayed row $`F\mid S`$ encodes $`p(x_F\mid x_S)`$. For instance the leaf
 
 The elimination tree has one node per variable. A clique tree groups maximal cliques so the cliques containing any given variable form a connected subtree. This is the running intersection property. A Bayes tree additionally assigns frontal variables and directed conditionals to those cliques.
 
-**Reading.** Blair and Peyton, *An Introduction to Chordal Graphs and Clique Trees*. Vandenberghe and Andersen, *Chordal Graphs and Semidefinite Optimization*, Chapters 3, 4 and 6. Kaess et al., *The Bayes Tree*. Continue to [incremental optimization](../06_nonlinear_and_incremental_optimization/).
+**Reading.** Blair and Peyton, *An Introduction to Chordal Graphs and Clique Trees*, §§2–4. Vandenberghe and Andersen, *Chordal Graphs and Semidefinite Optimization*, Chapters 3, 4 and 6. Kaess et al., *The Bayes Tree*, §§3–4. Continue to [incremental optimization](../06_nonlinear_and_incremental_optimization/).

@@ -308,7 +308,7 @@ After [building](../README.md#run-the-experiments), run each program from the re
 
 - *SLAM Handbook*, Chapter 1, §§1.1–1.3, especially Eqs. (1.2), (1.5), (1.10), (1.13) and (1.16).
 - Barfoot, *State Estimation for Robotics*, second edition draft, §§2.1–2.2.5. See Eqs. (2.51)–(2.52) for the conditional PDF and (2.59)–(2.62) for marginals.
-- Thrun, Burgard and Fox, *Probabilistic Robotics*, Chapters 5–6 for motion and sensor models.
-- Dellaert and Kaess, *Factor Graphs for Robot Perception*, Chapter 2 for landmark SLAM.
+- Thrun, Burgard and Fox, *Probabilistic Robotics*, §§5.4 and 6.6 for odometry and feature observations.
+- Dellaert and Kaess, *Factor Graphs for Robot Perception*, §§2.1–2.2 for landmark SLAM.
 
 [Full bibliography](../docs/references.md) · [Next chapter — numerical linear algebra](../02_numerical_linear_algebra/)

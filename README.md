@@ -1,80 +1,48 @@
 # SLAM math
 
-How does a noisy bearing become a row of a triangular system? Follow an expanded version of the landmark model in Chapter 1 of the *SLAM Handbook*, through Gaussian inference, numerical factorization and graph elimination.
+How can a robot estimate its trajectory and build a map from noisy measurements? Explore the mathematics of simultaneous localization and mapping (SLAM) through short notes, C++ experiments and visualizations.
 
-## Topics by chapter
+The first four chapters follow [one robot](common/problem.hpp) through eleven poses as it observes five landmarks. Each chapter looks at the same estimation problem from a different mathematical perspective.
 
-Each chapter combines notes and C++ experiments. 
+## Chapters
 
 ### [1 · Probability theory](01_probability_theory/)
 
-- Joint, marginal and conditional probability density functions
-- Joint factorization, marginalization and conditional independence
-- Bayes' rule, prior, likelihood, evidence and posterior
-- Scalar and multivariate Gaussian densities
-- Gaussian inference, conditioning and marginalization via the Schur complement
-- Information matrix, information vector and information-form marginals
-- Landmark SLAM posterior, odometry and bearing likelihoods
-- MAP estimation and nonlinear least squares via the negative log posterior
-- Posterior factors, covariance and information matrices for eleven poses and five landmarks
+Combine prior knowledge, odometry and bearing observations using Bayesian inference. Express maximum a posteriori (MAP) estimation as nonlinear least squares.
+
+![Prior, measurement likelihood and posterior for the robot’s initial horizontal position](01_probability_theory/figures/bayes.png)
 
 ### [2 · Numerical linear algebra](02_numerical_linear_algebra/)
 
-- Linearization of the nonlinear MAP objective and whitening
-- Normal equations and the information matrix
-- Symmetric Gaussian elimination, Cholesky factorization, forward and back substitution
-- QR factorization by Householder reflections, modified Gram–Schmidt and Givens rotations
-- Square-root information, Gaussian conditionals and the state update
-- Schur complement, joint PDF factorization and marginalization of previous poses
-- Fill-in in the current pose and map after marginalizing the pose history
+Linearize the least-squares problem and solve it with QR or Cholesky factorization. Use the Schur complement to marginalize past poses.
+
+![Block patterns of the whitened Jacobian and the information matrix in the normal equations](02_numerical_linear_algebra/figures/dense.png)
 
 ### [3 · Sparse linear algebra](03_sparse_linear_algebra/)
 
-- Why smoothing and mapping is sparse
-- Block structure of the Jacobian and information matrix
-- How variable order affects fill-in during square root factorization
-- Landmark-first and block COLAMD orderings
-- Sparse Cholesky and sparse QR
-- Symbolic analysis, elimination trees and fill prediction
-- How sparsity saves memory and computation
+See how variable ordering changes fill-in and how elimination trees predict the sparsity of the triangular factor.
+
+![The landmark-first ordering creates five orange fill blocks, while block COLAMD creates none in this example](03_sparse_linear_algebra/figures/sparse.png)
 
 ### [4 · Probabilistic graphical models](04_probabilistic_graphical_models/)
 
-- Factor graphs, Markov random fields and Bayes nets as representations of the Jacobian, information matrix and square-root information matrix
-- Conditional independence in each graph
-- Variable elimination from a factor graph to a Bayes net
-- Sparse QR, Gaussian conditionals and MAP inference by back substitution
+Read conditional independence from factor graphs, Markov random fields and Bayes nets. Convert a factor graph into a Bayes net by variable elimination and recover the MAP estimate by back substitution.
+
+![The square-root information matrix and its Gaussian Bayes net, with corresponding fill blocks and arrows in orange](04_probabilistic_graphical_models/figures/bayes_net.png)
 
 ### [5 · Graph theory](05_graph_theory/) (TODO)
 
-- Cliques
-- Chordal graphs
-- Graph triangulation
-- Perfect elimination ordering
-- Clique trees
-- Bayes trees
-- Vertex elimination
-- Maximum cardinality search
-- Running intersection property
+Chordal graphs, triangulation, elimination orderings and clique trees.
 
 ### [6 · Nonlinear and incremental optimization](06_nonlinear_and_incremental_optimization/) (TODO)
 
-- Gauss–Newton
-- Levenberg–Marquardt
-- Lie groups and Lie algebras with SE(2)
-- Incremental QR
-- Fluid relinearization
-- Incremental variable reordering
-- Nonlinear least squares
-- Linearization
-- Manifold optimization
-- Robust cost functions
-- Bayes tree updates using fixed landmark subtrees
-- Incremental smoothing through separate QR and local update examples
+Gauss–Newton, Levenberg–Marquardt, optimization on manifolds and incremental smoothing.
 
 ## Run the experiments
 
 Use a C++17 compiler, CMake 3.16 or newer and Eigen with its CMake package installed. Eigen is the only library dependency for the C++ examples.
+
+From the repository root, build the examples, run the numerical checks and start the Chapter 1 experiment.
 
 ```sh
 cmake -S . -B build
@@ -83,13 +51,9 @@ cmake --build build -j 2
 ./build/probability
 ```
 
-Each executable prints the computation and runs numerical checks. The chapter images are included in the repository.
-
 ## Render the figures
 
-The C++ examples export their computed geometry as SVG files in `build/scenes`. The [Manim renderer](visuals/render.py) builds each scene from that geometry. Titles, tick labels, legends and equations all use Manim’s default LaTeX font family.
-
-Use Python with Cairo, Pango, LaTeX and `dvisvgm`. Install the rendering dependencies in a virtual environment and activate it before building the figures.
+The repository includes the rendered figures. To regenerate them from the C++ computations, install Python, Cairo, Pango, LaTeX and `dvisvgm`, then set up [Manim](visuals/render.py) in a virtual environment.
 
 ```sh
 python3 -m venv build/venv
@@ -101,27 +65,16 @@ cmake --build build --target figures
 To render just the QR diagram, run
 
 ```sh
-cmake --build build --target scene_data
+cmake --build build --target draw_qr
 python3 visuals/render.py build/scenes figures qr
 ```
 
-The optional `animations` target uses the same Manim scenes with FFmpeg to produce MP4s in `build/animations`.
+To render the MP4 animations in `build/animations`, install FFmpeg and run
 
-## The running experiment
+```sh
+cmake --build build --target animations
+```
 
-![The eleven poses and five landmarks](01_probability_theory/figures/probability.png)
+## References
 
-The [shared model](common/problem.hpp) extends the graph in *SLAM Handbook* Figures 1.1–1.3 to eleven planar poses and five landmarks. The state is $`x=(\ell_1,\ldots,\ell_5,p_1,\ldots,p_{11})`$.
-
-All numerical data are illustrative. [Chapter 1](01_probability_theory/) introduces the priors and observations. The C++ model supplies their values and noise levels.
-
-- $`z_1`$ measures the first pose. Each landmark is observed from three consecutive poses. Neighboring groups share a pose.
-
-- Bearings use $`h(p,\ell)=\mathrm{atan2}(\ell_y-p_y,\ell_x-p_x)`$ in world coordinates, following Eq. (1.13).
-- Measured odometry $`o_t`$ has prediction $`p_{t+1}-p_t`$, following Eq. (1.16).
-
-[Chapter 2](02_numerical_linear_algebra/) linearizes each prediction $`h_i(x_i)`$ at $`x_i^0`$ and whitens its measurement Jacobian $`H_i`$ and prediction error. This gives the system $`A\delta\approx b`$ with one block row per factor and one block column per variable. Chapters 3–6 reuse the resulting system for sparse and incremental experiments. Chapter 6 also has a separate SE(2) demonstration.
-
-## Literature
-
-[Books and articles by chapter](docs/references.md)
+[Books and articles by chapter, with suggested sections](docs/references.md)
