@@ -1,6 +1,5 @@
 #pragma once
 #include "panels.hpp"
-#include "eliminate.hpp"
 
 // Expand a variable order into a permutation that keeps each variable intact.
 struct BlockOrder {

@@ -8,6 +8,8 @@ int main(int argc, char** argv) {
     using namespace figures;
     const Problem data;
     const int n = data.A.cols();
+    const MatrixXd precision = data.Lambda();
+    const VectorXd eta = data.eta();
     MatrixXd active = augment(data.A, data.b);
     MatrixXd saved = MatrixXd::Zero(n,n+1);
     int first = 0;
@@ -51,19 +53,32 @@ int main(int argc, char** argv) {
             next.row(bottom+i) = active.row(untouched[i]);
         std::cout << variable.label << " | gathered " << local.size()
                   << " rows, saved " << width << ", passed " << bottom << '\n';
+        // The first QR step must give the same pose and map marginal as Chapter 2.
+        if (first == 0) {
+            const int remaining = n-width;
+            const auto D = precision.topLeftCorner(width,width).llt();
+            const auto B = precision.topRightCorner(width,remaining);
+            const MatrixXd S = precision.bottomRightCorner(remaining,remaining)
+                               - B.transpose()*D.solve(B);
+            const VectorXd g = eta.tail(remaining) - B.transpose()*D.solve(eta.head(width));
+            const auto A = next.middleCols(width,remaining);
+            check((A.transpose()*A).isApprox(S), "first QR step and Schur complement agree");
+            check((A.transpose()*next.col(n)).isApprox(g), "marginal information vector");
+        }
         active.swap(next);
         first += width;
     }
 
     const MatrixXd R = saved.leftCols(n);
     const VectorXd d = saved.col(n);
-    const MatrixXd reference = data.Lambda().llt().matrixU();
+    const MatrixXd reference = precision.llt().matrixU();
     check(R.isApprox(reference), "local QR and joint Cholesky agree");
-    check((R.transpose()*d).isApprox(data.eta()), "joint information vector");
+    check((R.transpose()*d).isApprox(eta), "joint information vector");
     // Reverse pass. Each occupied block to the right names a solved parent.
     const MatrixXd support = pattern(R, states, states);
     std::vector<int> offset = {0};
     for (const auto& variable : states) offset.push_back(offset.back()+variable.size);
+    check(support.row(0).sum() == 4, "first landmark and three separator poses");
     VectorXd delta = VectorXd::Zero(n);
     for (int j = int(states.size())-1; j >= 0; --j) {
         const int row = offset[j];
@@ -90,14 +105,13 @@ int main(int argc, char** argv) {
     const MatrixXd pose_term = R.block(p1,p1,3,3).transpose() * R.block(p1,p3,3,3);
     check(!pose_term.isZero(1e-10), "the pose marginal couples p1 and p3");
     check(landmark_term.isApprox(-pose_term), "the conditional cancels the coupling");
-    const MatrixXd precision = data.Lambda();
     check(precision.block(p1,p3,3,3).isZero(), "conditional independence given the rest");
     const MatrixXd covariance = precision.inverse();
     check(!covariance.block(p1,p3,3,3).isZero(1e-10), "marginal pose correlation");
 
     if (argc < 2) return 0;
     Plot plot(argc,argv,565);
-    const MatrixXd original = pattern(data.Lambda(),states,states);
+    const MatrixXd original = pattern(precision,states,states);
     // Export factor scopes and verify each separator against the saved QR row.
     std::ofstream trace(std::filesystem::path(argv[1]).replace_extension(".tsv"));
     trace.exceptions(std::ios::failbit | std::ios::badbit);
@@ -129,7 +143,7 @@ int main(int argc, char** argv) {
         scopes.push_back(separator);
     }
     panel(plot,206,"Square root information matrix R",R,states,states,"",
-          data.Lambda(),Highlight::NewBlocks);
+          precision,Highlight::NewBlocks);
     std::vector<Vector2d> position;
     for (int j=0; j<slam::landmark_count; ++j) position.emplace_back(124+128*j,520);
     for (int i=0; i<slam::pose_count; ++i) position.emplace_back(60+64*i,420);

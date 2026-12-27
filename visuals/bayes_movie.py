@@ -4,16 +4,8 @@ import numpy as np
 import manim as m
 
 
-def render_movie(source, dest, formula):
-    names, factors, steps = [], [], []
-    for line in source.with_suffix(".tsv").read_text().splitlines():
-        kind, name, *indices = line.split("\t")
-        if kind == "node":
-            names.append(name)
-        elif kind == "factor":
-            factors.append((name, list(map(int, indices))))
-        elif kind == "step":
-            steps.append((int(name), list(map(int, indices))))
+def render_movie(source, dest, formula, trace):
+    names, factors, steps = trace
 
     class Conversion(m.Scene):
         def construct(self):

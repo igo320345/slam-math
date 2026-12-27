@@ -21,7 +21,7 @@ int main(int argc,char** argv) {
     g+=0.2*a;
     // Factor the updated pose marginal in minimum-degree order.
     const auto graph = figures::pattern(S,figures::poses,figures::poses);
-    const BlockOrder order(figures::poses,eliminate(graph,true).order);
+    const BlockOrder order(figures::poses,eliminate_minimum_degree(graph).order);
     const MatrixXd& P = order.P;
     MatrixXd T=P*S*P.transpose();
     VectorXd poses=P.transpose()*T.llt().solve(P*g);

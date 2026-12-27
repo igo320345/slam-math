@@ -4,16 +4,9 @@ import manim as m
 import numpy as np
 
 
-def render_movie(source, dest, formula):
-    names, rows, steps = [], [], []
-    for line in source.with_suffix(".tsv").read_text().splitlines():
-        kind, name, *values = line.split("\t")
-        if kind == "node":
-            names.append(name)
-        elif kind == "factor":
-            rows.append((formula(name),set(map(int,values))))
-        elif kind == "step":
-            steps.append((int(name),set(map(int,values))))
+def render_movie(source, dest, formula, trace):
+    names, factors, steps = trace
+    rows = [(formula(name), set(scope)) for name, scope in factors]
 
     def information():
         return {(i,j) for _,scope in rows for i in scope for j in scope}
@@ -73,7 +66,8 @@ def render_movie(source, dest, formula):
             current = frame(set(),None,set(),None)
             self.add(current)
             self.wait(1)
-            for k,separator in steps:
+            for k,parents in steps:
+                separator = set(parents)
                 local = [i for i,(_,scope) in enumerate(rows) if k in scope]
                 assert set.union(*(rows[i][1] for i in local)) == separator | {k}
                 var = formula(names[k])

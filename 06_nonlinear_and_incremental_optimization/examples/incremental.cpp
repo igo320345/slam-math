@@ -33,7 +33,7 @@ int main(int argc,char** argv) {
     }
     using namespace figures;
     const MatrixXd Lambda = A.transpose()*A;
-    const Trace trace = eliminate(pattern(Lambda,states,states),true);
+    const Trace trace = eliminate_minimum_degree(pattern(Lambda,states,states));
     const BlockOrder order(states,trace.order);
     const MatrixXd permuted = order.P * Lambda * order.P.transpose();
     const MatrixXd U = permuted.llt().matrixU();

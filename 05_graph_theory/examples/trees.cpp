@@ -16,9 +16,9 @@ int main(int argc,char** argv) {
         int i=2+obs.pose-1, j=obs.landmark-1;
         H(i,j)=H(j,i)=1;
     }
-    check(eliminate(H,true).fill.empty(),"original perfect order");
+    check(eliminate_minimum_degree(H).fill.empty(),"original perfect order");
     H(2,1)=H(1,2)=1; // Additional bearing from p1 to landmark 2.
-    Trace t=eliminate(H,true);
+    Trace t=eliminate_minimum_degree(H);
     std::cout<<"Order ";
     for(int v:t.order) std::cout<<v<<" ";
     std::cout<<"\n";

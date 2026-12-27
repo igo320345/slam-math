@@ -1,7 +1,6 @@
 #pragma once
 #include "problem.hpp"
 #include <set>
-#include <algorithm>
 using Nodes=std::set<int>;
 
 struct Trace {
@@ -11,7 +10,7 @@ struct Trace {
 };
 
 // Vertices retain their original labels throughout elimination.
-inline Trace eliminate(const MatrixXd& H,bool minimumDegree) {
+inline Trace eliminate_minimum_degree(const MatrixXd& H) {
     std::vector<Nodes> adj(H.rows());
     Nodes alive;
     for(int i=0;i<H.rows();i++) {
@@ -22,8 +21,7 @@ inline Trace eliminate(const MatrixXd& H,bool minimumDegree) {
     Trace t;
     while(!alive.empty()) {
         int k=*alive.begin();
-        if(minimumDegree)
-            for(int i:alive) if(adj[i].size()<adj[k].size()) k=i;
+        for(int i:alive) if(adj[i].size()<adj[k].size()) k=i;
         t.order.push_back(k);
         t.later.push_back(adj[k]);
         for(int i:adj[k]) {

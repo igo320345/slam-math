@@ -6,8 +6,8 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 DIGITS = "₀₁₂₃₄₅₆₇₈₉"
-SYMBOLS = {"dₚ": "d_p", "ℓ": r"\ell", "πₚ": r"\pi_p", "πℓ": r"\pi_\ell",
-           "η": r"\eta", "ηp": r"\eta_p", "d, e": "d,e"}
+SYMBOLS = {"ℓ": r"\ell", "πₚ": r"\pi_p", "πℓ": r"\pi_\ell",
+           "η": r"\eta", "d, e": "d,e"}
 
 
 def formula(label):
@@ -20,10 +20,8 @@ def formula(label):
         if name == "πℓ":
             return r"\pi_{\ell_{" + index + "}}"
         return SYMBOLS.get(name, name) + "_{" + index + "}"
-    if label in ("b", "d", "g", "y", "p(s)", "p(s | y)"):
+    if label in ("b", "y", "p(s)", "p(s | y)"):
         return label.replace("|", r"\mid")
-    if label == "tau":
-        return r"\tau"
     if label in SYMBOLS:
         return SYMBOLS[label]
     if re.fullmatch(r"-?\d+(\.\d+)?", label):
@@ -36,10 +34,9 @@ def formula(label):
              "s (m)": r"s\ (\mathrm{m})", "observed y": r"\text{observed }y"}
     if label in units:
         return units[label]
-    for suffix, symbol in ((" Rp", "R_p"), (" R", "R")):
-        if label.endswith(suffix):
-            return r"\text{" + label.removesuffix(suffix) + r"}\quad " + symbol
-    for suffix in ("[ Λ | η ]", "[ A | b ]", "[ R | d ]", "[ R | y ]", "Σ", "Λ",
+    if label.endswith(" R"):
+        return r"\text{" + label.removesuffix(" R") + r"}\quad R"
+    for suffix in ("[ Λ | η ]", "[ A | b ]", "[ R | y ]", "Σ", "Λ",
                    "p(s, y)", "p(y | s)", "p(s | y)", "p(s)"):
         if label.endswith(suffix):
             title = label.removesuffix(suffix).strip()
@@ -73,6 +70,19 @@ def geometry(source):
     return width, height, items
 
 
+def read_bayes_trace(source):
+    names, factors, steps = [], [], []
+    for line in source.with_suffix(".tsv").read_text().splitlines():
+        kind, name, *indices = line.split("\t")
+        if kind == "node":
+            names.append(name)
+        elif kind == "factor":
+            factors.append((name, list(map(int, indices))))
+        elif kind == "step":
+            steps.append((int(name), list(map(int, indices))))
+    return names, factors, steps
+
+
 def render(source, dest, animate):
     try:
         import manim as m
@@ -83,8 +93,9 @@ def render(source, dest, animate):
 
     if animate and source.stem == "bayes_net":
         import bayes_movie, qr_movie
-        bayes_movie.render_movie(source, dest, formula)
-        qr_movie.render_movie(source, dest.with_name("sparse_qr.mp4"), formula)
+        trace = read_bayes_trace(source)
+        bayes_movie.render_movie(source, dest, formula, trace)
+        qr_movie.render_movie(source, dest.with_name("sparse_qr.mp4"), formula, trace)
         return
 
     if animate and source.stem == "etree":
