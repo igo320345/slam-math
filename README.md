@@ -4,6 +4,12 @@ How can a robot estimate its trajectory and build a map from noisy measurements?
 
 The first four chapters follow [one robot](common/problem.hpp) through eleven poses as it observes five landmarks. Each chapter looks at the same estimation problem from a different mathematical perspective.
 
+## Prerequisites
+
+You should be comfortable with matrix multiplication, transposes, linear systems, partial derivatives and basic integration. Chapter 1 introduces probability densities and Gaussian inference. No prior SLAM experience is needed.
+
+The notes and figures can be read directly on GitHub. To run the examples, you’ll need basic C++ and the tools listed under [Run the experiments](#run-the-experiments). Manim is only needed to regenerate the visuals.
+
 ## Chapters
 
 ### [1 · Probability theory](01_probability_theory/)
@@ -14,7 +20,7 @@ Combine prior knowledge, odometry and bearing observations using Bayesian infere
 
 ### [2 · Numerical linear algebra](02_numerical_linear_algebra/)
 
-Linearize the least-squares problem and solve it with QR or Cholesky factorization. Use the Schur complement to marginalize past poses.
+Linearize the nonlinear objective and compute one state correction with QR or Cholesky factorization. Use the Schur complement to marginalize past poses.
 
 ![Block patterns of the whitened Jacobian and the information matrix in the normal equations](02_numerical_linear_algebra/figures/dense.png)
 
@@ -26,7 +32,7 @@ See how variable ordering changes fill-in and how elimination trees predict the 
 
 ### [4 · Probabilistic graphical models](04_probabilistic_graphical_models/)
 
-Read conditional independence from factor graphs, Markov random fields and Bayes nets. Convert a factor graph into a Bayes net by variable elimination and recover the MAP estimate by back substitution.
+Read conditional independence from factor graphs, Markov random fields and Bayes nets. Convert a factor graph into a Bayes net by variable elimination and use back substitution to find the MAP correction for the linearized Gaussian model.
 
 ![The square-root information matrix and its Gaussian Bayes net, with corresponding fill blocks and arrows in orange](04_probabilistic_graphical_models/figures/bayes_net.png)
 
@@ -74,6 +80,10 @@ To render the MP4 animations in `build/animations`, install FFmpeg and run
 ```sh
 cmake --build build --target animations
 ```
+
+## License
+
+The [MIT License](LICENSE) covers the code, notes, figures and animations in this repository.
 
 ## References
 

@@ -21,8 +21,8 @@ inline std::string density(const MatrixXd& matrix, const figures::Blocks& labels
     const int occupied = figures::pattern(matrix, labels, labels).sum();
     const int total = labels.size() * labels.size();
     std::ostringstream line;
-    line << occupied << " / " << total << " blocks (" << std::fixed
-         << std::setprecision(1) << 100.0 * occupied / total << "%)";
+    line << occupied << " / " << total << " blocks (" << std::fixed << std::setprecision(1)
+         << 100.0 * occupied / total << "%)";
     std::cout << line.str() << '\n';
     return line.str();
 }
@@ -41,7 +41,9 @@ inline void compare(int argc, char** argv, const MatrixXd& joint, const MatrixXd
     const auto full_label = density(joint, states);
     std::cout << "Current pose and map: ";
     const auto kept_label = density(marginal, remaining);
-    if (argc < 2) return;
+    if (argc < 2) {
+        return;
+    }
 
     MatrixXd retained = joint;
     retained.middleRows(slam::landmarks, past).setZero();
@@ -54,4 +56,4 @@ inline void compare(int argc, char** argv, const MatrixXd& joint, const MatrixXd
     plot.text(588, 368, kept_label);
     plot.finish();
 }
-}
+} // namespace history

@@ -22,10 +22,11 @@ int main(int argc, char** argv) {
         std::cout << (use_colamd ? "Block COLAMD" : "Landmarks first")
                   << " | nonzero blocks in A: " << jacobianBlocks
                   << " | in Lambda: " << informationBlocks << '\n';
-        if (argc > 1)
+        if (argc > 1) {
             panel(plot, use_colamd ? 414 : 38,
-                  use_colamd ? "(b)   Block COLAMD" : "(a)   Landmarks first",
-                  reordered, labels, labels, "");
+                  use_colamd ? "(b)   Block COLAMD" : "(a)   Landmarks first", reordered, labels,
+                  labels, "");
+        }
     }
     plot.finish();
 }

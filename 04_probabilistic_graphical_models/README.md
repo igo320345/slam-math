@@ -153,7 +153,7 @@ GaussianMAP(net, order):
 
 The last solve returns to $`\ell_1`$. Substitute the corrections for $`p_1,p_2,p_3`$ into the conditional saved at the first step. This makes its row residual zero. The same holds for every row, so the resulting correction minimizes $`\|R\delta-d\|^2`$ and maximizes the joint Gaussian density.
 
-As in Chapter 2, apply $`x^+=x^0+\delta^\star`$ and relinearize for the next nonlinear iteration.
+Back substitution therefore gives the MAP correction $`\delta^\star`$ for the linearized Gaussian model. To continue solving the nonlinear problem from Chapter 1, update $`x^+=x^0+\delta^\star`$ and relinearize at $`x^+`$.
 
 ### What can we predict from the graph alone?
 
@@ -165,7 +165,7 @@ Now start with $`p_1`$. Its neighbors $`\ell_1`$ and $`p_2`$ already share a bea
 
 ## Run the computation
 
-Run [`./build/bayes_net`](examples/bayes_net.cpp) from the repository root. Follow $`\ell_1`$ through the first QR step and the final back substitution. The program checks the saved rows against Cholesky and the MAP correction against the full QR solve.
+Run [`./build/bayes_net`](examples/bayes_net.cpp) from the repository root. Follow $`\ell_1`$ through the first QR step and the final back substitution. The program checks the saved rows against Cholesky and the linearized correction against the full QR solve.
 
 ## Reading
 

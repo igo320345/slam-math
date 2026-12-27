@@ -177,7 +177,7 @@ The choice depends on which matrix you have. [Eigen’s built-in sparse direct s
 | `Eigen::SimplicialLDLT` | Symmetric positive definite $`\Lambda_P`$ | Computes $`LDL^\top`$, keeping the diagonal scaling in a separate matrix $`D`$. |
 | `Eigen::SparseLU` | General square matrix | Uses LU when the system has no symmetry or positive definiteness guarantee. |
 
-In [sparse.cpp](examples/sparse.cpp), `SparseQR` takes $`A_P`$ and $`b`$, while `SimplicialLLT` takes $`A_P^\top A_P`$ and $`A_P^\top b`$. We choose the column order first and pass `Eigen::NaturalOrdering` to both solvers so they keep that order for the comparison. Both recover the same trajectory and map.
+In [sparse.cpp](examples/sparse.cpp), `SparseQR` takes $`A_P`$ and $`b`$, while `SimplicialLLT` takes $`A_P^\top A_P`$ and $`A_P^\top b`$. We choose the column order first and pass `Eigen::NaturalOrdering` to both solvers so they keep that order for the comparison. After undoing the permutation, both recover the same correction $`\delta^\star`$ to the trajectory and map.
 
 ## Run the computation
 

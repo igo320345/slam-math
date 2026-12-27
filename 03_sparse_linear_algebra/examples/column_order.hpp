@@ -14,8 +14,9 @@ inline BlockOrder column_order(const MatrixXd& A, bool use_colamd) {
         Eigen::COLAMDOrdering<int> colamd;
         colamd(incidence, permutation);
         // Eigen stores the new position of each original column.
-        for (int j = 0; j < incidence.cols(); ++j)
+        for (int j = 0; j < incidence.cols(); ++j) {
             indices[permutation.indices()[j]] = j;
+        }
     }
     return BlockOrder(states, indices);
 }

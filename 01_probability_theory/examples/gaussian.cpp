@@ -9,23 +9,21 @@ int main(int argc, char** argv) {
     const double mu_y = prior_mean;
     const double y = observation;
     Eigen::Matrix2d Sigma;
-    Sigma << prior_variance, prior_variance,
-             prior_variance, prior_variance + measurement_variance;
+    Sigma << prior_variance, prior_variance, prior_variance, prior_variance + measurement_variance;
 
     // Conditioning in covariance form: the Schur complement gives Var(x | y).
     const double K = Sigma(0, 1) / Sigma(1, 1);
     const double conditional_mean = mu_x + K * (y - mu_y);
     const double conditional_variance = Sigma(0, 0) - K * Sigma(1, 0);
-    std::cout << "Joint covariance\n" << Sigma << "\nGain K = " << K
-              << "\np(s | observation = 1) = N(" << conditional_mean
+    std::cout << "Joint covariance\n"
+              << Sigma << "\nGain K = " << K << "\np(s | observation = 1) = N(" << conditional_mean
               << ", " << conditional_variance << ")\n";
 
     // §1.4. Store the same joint PDF in information form.
     const Eigen::Vector2d mu(mu_x, mu_y);
     const Eigen::Matrix2d Lambda = Sigma.inverse();
     const Eigen::Vector2d eta = Lambda * mu;
-    std::cout << "Information matrix\n" << Lambda
-              << "\nInformation vector\n" << eta << '\n';
+    std::cout << "Information matrix\n" << Lambda << "\nInformation vector\n" << eta << '\n';
 
     // Integrate out x. Both the precision and the information vector change.
     const double Lambda_xx = Lambda(0, 0);
@@ -37,13 +35,15 @@ int main(int argc, char** argv) {
     const double variance_y = 1.0 / precision_y;
     const double mean_y = information_y / precision_y;
     std::cout << "After eliminating s: precision = " << precision_y
-              << ", information = " << information_y
-              << "\np(observation) = N(" << mean_y << ", " << variance_y << ")\n";
+              << ", information = " << information_y << "\np(observation) = N(" << mean_y << ", "
+              << variance_y << ")\n";
 
     check(std::abs(mean_y - mu(1)) < 1e-12, "marginal mean");
     check(std::abs(variance_y - Sigma(1, 1)) < 1e-12, "marginal variance");
     check(std::abs(conditional_variance - 1.0 / Lambda_xx) < 1e-12, "conditional variance");
     check(std::abs(conditional_mean - 0.5) < 1e-12, "conditional mean");
 
-    if (argc > 1) plot_gaussian(argc, argv, Sigma, mu, y, conditional_mean, conditional_variance);
+    if (argc > 1) {
+        plot_gaussian(argc, argv, Sigma, mu, y, conditional_mean, conditional_variance);
+    }
 }

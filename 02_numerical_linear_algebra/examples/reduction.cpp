@@ -19,7 +19,7 @@ int main(int argc, char** argv) {
     MatrixXd R_r = reduced.matrixQR().topRows(kept).triangularView<Eigen::Upper>();
     VectorXd d = (reduced.householderQ().adjoint() * c).head(kept);
     for (int i = 0; i < kept; ++i) {
-        if (R_r(i,i) < 0) {
+        if (R_r(i, i) < 0) {
             R_r.row(i) *= -1;
             d(i) *= -1;
         }

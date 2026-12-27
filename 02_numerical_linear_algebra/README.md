@@ -54,7 +54,7 @@ Insert the columns of $`A_i`$ into the positions of $`x_i`$ in the full state. D
 \end{aligned}
 ```
 
-The update $`x^+=x^0+\delta^\star`$ solves the local approximation. Repeating this step can converge to a local minimum. A single update need not give the MAP estimate.
+The correction $`\delta^\star`$ maximizes the local Gaussian density derived in §2.2. Chapters 2–4 compute this same correction at a fixed $`x^0`$. The updated state $`x^+=x^0+\delta^\star`$ is one step toward solving the nonlinear problem. Finding $`x_{\mathrm{MAP}}`$ generally requires relinearization, and the iterations may converge to a local minimum.
 
 ### Read a block row of the Jacobian
 

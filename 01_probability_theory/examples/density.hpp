@@ -10,8 +10,7 @@ inline double normal(double x, double mu, double variance) {
 }
 
 // Midpoint approximation of the integral of a scalar function.
-template<class Function>
-double integrate(Function f, double lower, double upper, int bins) {
+template <class Function> double integrate(Function f, double lower, double upper, int bins) {
     const double dx = (upper - lower) / bins;
     double area = 0.0;
     for (int i = 0; i < bins; ++i) {

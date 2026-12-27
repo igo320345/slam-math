@@ -8,10 +8,16 @@ inline Parents information_tree(const MatrixXd& input) {
     Parents parent(input.cols(), -1);
     for (int j = 0; j < input.cols(); ++j) {
         for (int i = 0; i < j; ++i) {
-            if (!input(i,j)) continue;
+            if (!input(i, j)) {
+                continue;
+            }
             int root = i;
-            while (parent[root] != -1) root = parent[root];
-            if (root != j) parent[root] = j;
+            while (parent[root] != -1) {
+                root = parent[root];
+            }
+            if (root != j) {
+                parent[root] = j;
+            }
         }
     }
     return parent;
