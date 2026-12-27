@@ -98,7 +98,7 @@ Chapter 2 gave two routes to the same $`R_P`$. With full column rank and positiv
 
 Look at the row for $`p_1`$ in Figure 3(a). During back substitution, the corrections for $`p_2`$ and $`p_3`$ are already known. To solve for the correction at $`p_1`$, we only need the two blocks to the right of the diagonal.
 
-Let $`n`$ be the number of scalar unknowns and $`c_i`$ the number of stored entries in scalar row $`i`$ of $`R_P`$, including the diagonal. The figures group these entries into pose and landmark blocks.
+Let $`n=3T+2M`$ be the number of scalar unknowns and $`c_i`$ the number of stored entries in scalar row $`i`$ of $`R_P`$, including the diagonal. The figures group these entries into pose and landmark blocks.
 
 | Cost | Dense triangular factor | Sparse triangular factor |
 |---|---|---|
@@ -116,12 +116,12 @@ Fix the variable order and take the block pattern of the information matrix $`\L
 
 #### 1. Construct the elimination tree from the information matrix
 
-Let `S[i, j]` be true when block $`(i,j)`$ is structurally occupied in the ordered information matrix. The block columns are numbered from 1 to `n` in factorization order.
+Let `S[i, j]` be true when block $`(i,j)`$ is structurally occupied in the ordered information matrix. The tree has one node per variable block. Number the block columns from 1 to $`N=T+M`$ in factorization order. A pose contributes three scalar coordinates and a landmark contributes two, but each contributes just one node.
 
 ```text
 EliminationTree(S):
-    parent[1..n] ← NONE
-    for j = 1 to n:
+    parent[1..N] ← NONE
+    for j = 1 to N:
         for each i < j with S[i, j]:
             root ← i
             while parent[root] ≠ NONE:
@@ -148,7 +148,7 @@ EliminationReach(S, parent, j):
     return marked
 
 parent ← EliminationTree(S)
-for j = 1 to n:
+for j = 1 to N:
     rows[j] ← EliminationReach(S, parent, j)
     fill[j] ← {i in rows[j] where S[i, j] is false}
 ```

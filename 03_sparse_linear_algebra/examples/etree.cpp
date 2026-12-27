@@ -4,9 +4,9 @@
 
 // A fresh mark set for each target column. Its diagonal is the stopping point.
 MatrixXd elimination_reach(const MatrixXd& input, const Parents& parent, std::ofstream& trace) {
-    const int n = input.cols();
-    MatrixXd predicted = MatrixXd::Identity(n, n);
-    for (int j = 0; j < n; ++j) {
+    const int block_count = input.cols();
+    MatrixXd predicted = MatrixXd::Identity(block_count, block_count);
+    for (int j = 0; j < block_count; ++j) {
         for (int seed = 0; seed < j; ++seed) {
             if (!input(seed, j)) {
                 continue;
@@ -33,26 +33,27 @@ MatrixXd elimination_reach(const MatrixXd& input, const Parents& parent, std::of
 
 // Parent indices increase in factorization order, so visit parents first.
 void draw_tree(Plot& plot, int center, const Parents& parent, const figures::Blocks& labels) {
-    const int n = parent.size();
-    std::vector<int> depth(n), count(n), slot(n), x(n), y(n);
-    for (int i = n - 1; i >= 0; --i) {
+    const int block_count = parent.size();
+    std::vector<int> depth(block_count), count(block_count), slot(block_count), x(block_count),
+        y(block_count);
+    for (int i = block_count - 1; i >= 0; --i) {
         if (parent[i] >= 0) {
             depth[i] = depth[parent[i]] + 1;
         }
         ++count[depth[i]];
     }
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < block_count; ++i) {
         const int level = depth[i];
         x[i] = center + 42 * (2 * slot[level]++ - count[level] + 1);
         y[i] = 396 + 31 * level;
     }
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < block_count; ++i) {
         const int p = parent[i];
         if (p >= 0) {
             plot.line(x[i], y[i], x[p], y[p], ink, 1.5);
         }
     }
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < block_count; ++i) {
         const auto color = blue;
         plot.dot(x[i], y[i], 12, color);
         plot.dot(x[i], y[i], 10.8, "#000000");

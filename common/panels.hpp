@@ -69,9 +69,9 @@ inline MatrixXd pattern(const MatrixXd& matrix, const Blocks& rows, const Blocks
     check(dimension(rows) == matrix.rows() && dimension(cols) == matrix.cols(), "block dimensions");
     MatrixXd support(rows.size(), cols.size());
     int r = 0;
-    for (int i = 0; i < rows.size(); ++i) {
+    for (int i = 0; i < support.rows(); ++i) {
         int c = 0;
-        for (int j = 0; j < cols.size(); ++j) {
+        for (int j = 0; j < support.cols(); ++j) {
             const auto block = matrix.block(r, c, rows[i].size, cols[j].size);
             support(i, j) = block.cwiseAbs().maxCoeff() > 1e-10;
             c += cols[j].size;
@@ -102,31 +102,31 @@ inline void panel(Plot& plot, int left, std::string title, const MatrixXd& matri
     }
 
     if (h == 0) {
-        h = rows.size() > 20 ? 16 : 17;
+        h = support.rows() > 20 ? 16 : 17;
     }
-    const int x = left + 174 - w * int(cols.size()) / 2;
+    const int x = left + 174 - w * int(support.cols()) / 2;
     const int y = top + 62;
-    const int right = x + w * cols.size(), bottom = y + h * rows.size();
+    const int right = x + w * support.cols(), bottom = y + h * support.rows();
     plot.text(left + 166, top + 23, title, "middle", ink, 18);
-    for (int i = 0; i <= rows.size(); ++i) {
+    for (int i = 0; i <= support.rows(); ++i) {
         const int v = y + h * i;
         plot.line(x, v, right, v, "#444444", 0.6);
-        if (i < rows.size()) {
+        if (i < support.rows()) {
             plot.text(x - 8, v + h / 2 + 4, rows[i].label, "end", ink, 14);
         }
     }
-    for (int j = 0; j <= cols.size(); ++j) {
+    for (int j = 0; j <= support.cols(); ++j) {
         const int u = x + w * j;
         plot.line(u, y, u, bottom, "#444444", 0.6);
-        if (j == cols.size()) {
+        if (j == support.cols()) {
             break;
         }
-        const bool vector = !rhs.empty() && j + 1 == cols.size();
+        const bool vector = !rhs.empty() && j + 1 == support.cols();
         plot.text(u + w / 2.0, y - 8, cols[j].label, "middle", ink, 13);
         if (vector) {
             plot.line(u, y, u, bottom, ink, 1.2);
         }
-        for (int i = 0; i < rows.size(); ++i) {
+        for (int i = 0; i < support.rows(); ++i) {
             if (!support(i, j)) {
                 continue;
             }

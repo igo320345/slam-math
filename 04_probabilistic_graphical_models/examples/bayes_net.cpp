@@ -34,7 +34,7 @@ MatrixXd eliminate_by_qr(const Problem& data) {
             const bool touches = active.block(i, first, 1, width).norm() > 1e-10;
             (touches ? local : untouched).push_back(i);
         }
-        check(local.size() >= width, "enough rows for the conditional");
+        check(local.size() >= static_cast<std::size_t>(width), "enough rows for the conditional");
         std::vector<int> columns;
         for (int j = first; j < n; ++j) {
             for (int i : local) {
@@ -70,7 +70,7 @@ MatrixXd eliminate_by_qr(const Problem& data) {
                 next.col(col).head(bottom) = rotated.col(j).tail(bottom);
             }
         }
-        for (int i = 0; i < untouched.size(); ++i) {
+        for (std::size_t i = 0; i < untouched.size(); ++i) {
             next.row(bottom + i) = active.row(untouched[i]);
         }
         std::cout << variable.label << " | gathered " << local.size() << " rows, saved " << width
@@ -200,7 +200,7 @@ void draw_bayes_net(Plot& plot, const MatrixXd& R, const MatrixXd& precision,
             }
         }
     }
-    for (int i = 0; i < position.size(); ++i) {
+    for (std::size_t i = 0; i < position.size(); ++i) {
         const auto& p = position[i];
         plot.dot(p.x(), p.y(), 16, blue);
         plot.dot(p.x(), p.y(), 14, "#000000");
