@@ -30,6 +30,9 @@
 
 ## 5 · Graph theory
 
+- *SLAM Handbook*. §§1.5.3 and 1.6.1–1.6.3 connect sparse factorization, elimination and Gaussian conditionals.
+- Dellaert and Kaess. *Factor Graphs for Robot Perception*. §3.3.4 covers multifrontal QR, §§4.1–4.6 cover ordering and fill, and §§5.4.1–5.4.2 introduce Bayes trees and their updates.
+- Davis, Rajamanickam and Sid-Lakhdar. *A Survey of Direct Methods for Sparse Linear Systems*. §§4.1–4.3 cover elimination trees and symbolic analysis. See §5.2 for up-looking Cholesky and §§8.4–8.5 for minimum degree heuristics.
 - Jean R. S. Blair and Barry W. Peyton. *An Introduction to Chordal Graphs and Clique Trees*. §§2–4 cover chordal graphs, clique trees and separators.
 - Lieven Vandenberghe and Martin S. Andersen. *Chordal Graphs and Semidefinite Optimization*. §§3–4 cover chordality and perfect elimination orderings. §§6 and 8 connect graph elimination to sparse matrices.
 - Michael Kaess, Viorela Ila, Richard Roberts and Frank Dellaert. *The Bayes Tree: An Algorithmic Foundation for Probabilistic Robot Mapping*. §3 constructs the Bayes tree. §4 shows how to update it incrementally.

@@ -91,6 +91,11 @@ def render(source, dest, animate):
             raise
         raise SystemExit("Install Manim in the active environment with python3 -m pip install -r visuals/requirements.txt") from exc
 
+    if source.suffix == ".tsv":
+        from graph_theory import render_graph
+        render_graph(source, dest, animate, formula)
+        return
+
     if animate and source.stem == "bayes_net":
         import bayes_movie, qr_movie
         trace = read_bayes_trace(source)
@@ -191,9 +196,13 @@ def main():
     args = parser.parse_args()
     sources = args.directory.resolve()
     examples = {p.stem: p.parent.parent for p in ROOT.glob("0*/examples/*.cpp")}
-    available = sorted(p.stem for p in sources.glob("*.svg") if p.stem in examples)
+    def scene_path(name):
+        extension = ".tsv" if examples[name].name == "05_graph_theory" else ".svg"
+        return sources / (name + extension)
+
+    available = sorted(name for name in examples if scene_path(name).exists())
     for name in args.names or available:
-        src = sources/(name+".svg")
+        src = scene_path(name)
         animate = args.mode == "animations"
         out = sources.parent/"animations" if animate else examples[name]/"figures"
         out.mkdir(exist_ok=True)

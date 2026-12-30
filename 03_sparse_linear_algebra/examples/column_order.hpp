@@ -4,7 +4,7 @@
 #include <numeric>
 
 // COLAMD sees one column per variable and one row per measurement or prior.
-inline BlockOrder column_order(const MatrixXd& A, bool use_colamd) {
+inline std::vector<int> column_indices(const MatrixXd& A, bool use_colamd) {
     using namespace figures;
     std::vector<int> indices(states.size());
     std::iota(indices.begin(), indices.end(), 0);
@@ -18,5 +18,9 @@ inline BlockOrder column_order(const MatrixXd& A, bool use_colamd) {
             indices[permutation.indices()[j]] = j;
         }
     }
-    return BlockOrder(states, indices);
+    return indices;
+}
+
+inline BlockOrder column_order(const MatrixXd& A, bool use_colamd) {
+    return BlockOrder(figures::states, column_indices(A, use_colamd));
 }

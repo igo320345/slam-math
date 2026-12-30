@@ -10,7 +10,9 @@ struct Trace {
 };
 
 // Vertices retain their original labels throughout elimination.
-inline Trace eliminate_minimum_degree(const MatrixXd& H) {
+// An empty order selects the smallest current degree at each step.
+inline Trace eliminate_graph(const MatrixXd& H, const std::vector<int>& order = {}) {
+    check(order.empty() || int(order.size()) == H.rows(), "one pivot per variable");
     std::vector<Nodes> adj(H.rows());
     Nodes alive;
     for (int i = 0; i < H.rows(); i++) {
@@ -24,9 +26,14 @@ inline Trace eliminate_minimum_degree(const MatrixXd& H) {
     Trace t;
     while (!alive.empty()) {
         int k = *alive.begin();
-        for (int i : alive) {
-            if (adj[i].size() < adj[k].size()) {
-                k = i;
+        if (!order.empty()) {
+            k = order[t.order.size()];
+            check(alive.count(k), "pivot must be active");
+        } else {
+            for (int i : alive) {
+                if (adj[i].size() < adj[k].size()) {
+                    k = i;
+                }
             }
         }
         t.order.push_back(k);
@@ -44,4 +51,8 @@ inline Trace eliminate_minimum_degree(const MatrixXd& H) {
         alive.erase(k);
     }
     return t;
+}
+
+inline Trace eliminate_minimum_degree(const MatrixXd& H) {
+    return eliminate_graph(H);
 }

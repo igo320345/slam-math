@@ -2,7 +2,7 @@
 
 How can a robot estimate its trajectory and build a map from noisy measurements? Explore the mathematics of simultaneous localization and mapping (SLAM) through short notes, C++ experiments and visualizations.
 
-The first four chapters follow [one robot](common/problem.hpp) through eleven poses as it observes five landmarks. Each chapter looks at the same estimation problem from a different mathematical perspective.
+The first five chapters follow [one robot](common/problem.hpp) through eleven poses as it observes five landmarks. Each chapter looks at the same estimation problem from a different mathematical perspective.
 
 ## Prerequisites
 
@@ -36,9 +36,11 @@ Read conditional independence from factor graphs, Markov random fields and Bayes
 
 ![The square-root information matrix and its Gaussian Bayes net, with corresponding fill blocks and arrows in orange](04_probabilistic_graphical_models/figures/bayes_net.png)
 
-### [5 · Graph theory](05_graph_theory/) (TODO)
+### [5 · Graph theory](05_graph_theory/)
 
-Chordal graphs, triangulation, elimination orderings and clique trees.
+Predict fill from graph elimination, group Gaussian conditionals into a Bayes tree and see which cliques a loop closure affects.
+
+![Square-root information matrix, elimination tree and Bayes tree for the landmark-first order](05_graph_theory/figures/bayes_tree.png)
 
 ### [6 · Nonlinear and incremental optimization](06_nonlinear_and_incremental_optimization/) (TODO)
 
